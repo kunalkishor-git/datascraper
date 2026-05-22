@@ -47,17 +47,23 @@ DataScraper is a robust, full-stack lead generation tool designed to find, extra
     ```
 
 3.  **Configure Environment**:
-    Create a `.env` file and add your credentials:
+    Create a `.env` file and add your credentials (see `.env.example` for a template):
     ```env
-    DATABASE_URL=your_postgresql_url
-    SUPABASE_URL=your_supabase_url
-    SUPABASE_KEY=your_supabase_key
-    # Optional
-    AI_API_KEY=your_key
-    BREVO_API_KEY=your_key
+    DATABASE_URL=your_database_url
+    ...
     ```
 
-4.  **Run the App**:
+4.  **Database Setup (XAMPP/MySQL)**:
+    If you are using XAMPP or a local MySQL server, you can initialize the database using the provided `setup.sql` script:
+    1.  Open phpMyAdmin or your MySQL CLI.
+    2.  Import `setup.sql`.
+    3.  This will create the `datascraper` database and a default admin user.
+    
+    **Default Admin Credentials**:
+    - **Email**: `admin@admin.com`
+    - **Password**: `admin123`
+
+5.  **Run the App**:
     ```bash
     python app.py
     ```
