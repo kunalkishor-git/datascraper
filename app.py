@@ -752,7 +752,8 @@ def fetch_all_leads(user=None):
 # ─────────────────────────────────────────────
 
 def get_chrome_main_version():
-    """Helper to get the major version of Chrome on Windows."""
+    """Helper to get the major version of Chrome on Windows and Linux."""
+    # Try Windows Registry
     try:
         import winreg
         reg_path = r"Software\Google\Chrome\BLBeacon"
@@ -763,6 +764,17 @@ def get_chrome_main_version():
                     return int(version.split('.')[0])
             except:
                 continue
+    except ImportError:
+        # Not on Windows, try Linux binary
+        try:
+            import subprocess
+            import re
+            output = subprocess.check_output(["google-chrome", "--version"]).decode("utf-8")
+            match = re.search(r"Google Chrome (\d+)", output)
+            if match:
+                return int(match.group(1))
+        except Exception:
+            pass
     except Exception:
         pass
     return None
