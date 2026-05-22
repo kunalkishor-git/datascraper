@@ -781,12 +781,17 @@ def get_chrome_main_version():
 
 def build_driver():
     opts = uc.ChromeOptions()
-    opts.add_argument("--headless") # uc handles headless better
+    opts.add_argument("--headless")
     opts.add_argument("--no-sandbox")
     opts.add_argument("--disable-dev-shm-usage")
     opts.add_argument("--disable-gpu")
     opts.add_argument("--disable-extensions")
-    opts.add_argument("--window-size=1920,1080")
+    opts.add_argument("--disable-software-rasterizer")
+    opts.add_argument("--disable-dev-tools")
+    opts.add_argument("--no-zygote")
+    opts.add_argument("--single-process")
+    opts.add_argument("--memory-pressure-off")
+    opts.add_argument("--window-size=1280,720")
     
     # Try to detect version to avoid mismatch
     v = get_chrome_main_version()
