@@ -896,8 +896,84 @@ def extract_all_contacts(site_url, scrape_social=False, driver=None, selected_pl
     return contacts
 
 # ─────────────────────────────────────────────
-#  MODE 1 — GOOGLE MAPS (Selenium)
+#  MODE 1 — GOOGLE MAPS (API & Selenium)
 # ─────────────────────────────────────────────
+
+def scrape_google_maps_api(keyword, location, category, max_results=20):
+    """Uses Google Places API (Text Search) for memory-efficient scraping."""
+    api_key = get_setting("google_maps_api_key", "")
+    if not api_key:
+        print("[Maps API] ❌ Error: No API key found.")
+        return pd.DataFrame()
+
+    query = " ".join(filter(None, [keyword, category, location]))
+    print(f"[Maps API] Query: {query!r} | max_results={max_results}")
+
+    rows = []
+    next_page_token = None
+    
+    try:
+        while len(rows) < max_results:
+            params = {
+                "query": query,
+                "key": api_key
+            }
+            if next_page_token:
+                params["pagetoken"] = next_page_token
+                time.sleep(2) # Required by Google before using a page token
+
+            response = requests.get(
+                "https://maps.googleapis.com/maps/api/place/textsearch/json",
+                params=params,
+                timeout=20
+            )
+            data = response.json()
+            
+            if data.get("status") != "OK":
+                print(f"[Maps API] ❌ API Error: {data.get('status')} - {data.get('error_message', 'No details')}")
+                break
+
+            results = data.get("results", [])
+            for place in results:
+                if len(rows) >= max_results:
+                    break
+                
+                # Fetch more details for website (if not in textsearch)
+                place_id = place.get("place_id")
+                website = "N/A"
+                email = "N/A"
+                
+                if place_id:
+                    detail_res = requests.get(
+                        "https://maps.googleapis.com/maps/api/place/details/json",
+                        params={"place_id": place_id, "fields": "website", "key": api_key},
+                        timeout=10
+                    ).json()
+                    website = detail_res.get("result", {}).get("website", "N/A")
+                
+                if website != "N/A":
+                    _, raw = fetch_page(website)
+                    email = extract_emails(raw)
+
+                rows.append({
+                    "Business Name": place.get("name", "N/A"),
+                    "Phone": place.get("formatted_phone_number") or place.get("international_phone_number") or "N/A",
+                    "Email": email,
+                    "Website": website,
+                    "Address": place.get("formatted_address", "N/A"),
+                    "Rating": place.get("rating", "N/A")
+                })
+                print(f"  ✓ {place.get('name')} | {rows[-1]['Phone']} | {email}")
+
+            next_page_token = data.get("next_page_token")
+            if not next_page_token:
+                break
+                
+        df = pd.DataFrame(rows)
+        return df.drop_duplicates(subset=["Business Name"]) if not df.empty else df
+    except Exception as e:
+        print(f"[Maps API] ❌ Exception: {e}")
+        return pd.DataFrame()
 
 def scrape_google_maps(keyword, location, category, max_results=20):
     query  = " ".join(filter(None, [keyword, category, location]))
@@ -1339,10 +1415,7 @@ def run_scrape():
         if search_mode == "api":
             if not get_setting("google_maps_api_key", ""):
                 return jsonify({"status": "error", "message": "Admin must add a Google Maps API key."}), 400
-            # Note: You currently don't have scrape_google_maps_api function, 
-            # but I'll leave the logic here if you want to implement it later.
-            # For now, we'll fallback to browser if api logic isn't there.
-            df = scrape_google_maps(
+            df = scrape_google_maps_api(
                 data.get("keyword", ""),
                 data.get("location", ""),
                 data.get("category", ""),
