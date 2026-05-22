@@ -1693,7 +1693,12 @@ def admin_settings():
     return redirect(url_for("admin_panel", _anchor="dashboard"))
 
 
-if __name__ == "__main__":
+# Initialize tables
+try:
     init_users_table()
     init_app_tables()
+except Exception as e:
+    print(f"[INIT] Database initialization error: {e}")
+
+if __name__ == "__main__":
     app.run(debug=True)
