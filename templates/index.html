@@ -1,0 +1,818 @@
+{% extends "layout.html" %}
+{% block title %}Scraper — DATA Scraper{% endblock %}
+{% block extra_css %}
+<style>
+.scraper-wrap {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.scraper-wrap .page-intro { margin-bottom: 1.25rem; }
+.scraper-wrap .page-intro h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: .35rem;
+}
+.scraper-wrap .page-intro p { color: var(--muted); font-size: .92rem; }
+
+.scraper-wrap .scraper-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+}
+[data-theme="dark"] .scraper-wrap .scraper-card {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .26);
+}
+
+.scraper-wrap .tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .35rem;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: .35rem;
+  margin-bottom: 1.25rem;
+}
+.scraper-wrap .tab {
+  padding: .65rem .75rem;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+}
+.scraper-wrap .tab:hover { color: var(--text); }
+.scraper-wrap .tab.active {
+  background: var(--bg);
+  color: var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+[data-theme="dark"] .scraper-wrap .tab.active {
+  background: var(--panel);
+  color: var(--accent);
+}
+
+.scraper-wrap .panel { display: none; }
+.scraper-wrap .panel.active { display: block; }
+
+.scraper-wrap .section {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.scraper-wrap .section-label {
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .65rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.scraper-wrap .section-label .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.scraper-wrap .hint-text {
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+.scraper-wrap .grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+@media (max-width: 520px) {
+  .scraper-wrap .grid-2 { grid-template-columns: 1fr; }
+}
+.scraper-wrap .field {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+.scraper-wrap .field-label {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.scraper-wrap .req { color: var(--accent); }
+.scraper-wrap .opt {
+  font-size: .6rem;
+  background: var(--panel2);
+  color: var(--faint);
+  padding: .12rem .4rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.scraper-wrap input,
+.scraper-wrap select,
+.scraper-wrap textarea {
+  width: 100%;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+  padding: .68rem .75rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.scraper-wrap input::placeholder { color: var(--faint); }
+.scraper-wrap input:focus,
+.scraper-wrap select:focus,
+.scraper-wrap textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, .12);
+}
+[data-theme="light"] .scraper-wrap input:focus,
+[data-theme="light"] .scraper-wrap select:focus,
+[data-theme="light"] .scraper-wrap textarea:focus {
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, .15);
+}
+.scraper-wrap select option { background: var(--panel); color: var(--text); }
+
+.scraper-wrap .tag-box {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .5rem .65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+  cursor: text;
+  min-height: 46px;
+}
+.scraper-wrap .tag-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, .1);
+}
+.scraper-wrap .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  background: rgba(74, 222, 128, .1);
+  border: 1px solid rgba(74, 222, 128, .22);
+  color: var(--accent);
+  font-size: .76rem;
+  font-weight: 700;
+  padding: .2rem .5rem .2rem .55rem;
+  border-radius: 6px;
+}
+[data-theme="light"] .scraper-wrap .chip {
+  background: rgba(5, 150, 105, .08);
+  border-color: rgba(5, 150, 105, .2);
+}
+.scraper-wrap .chip button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: .85rem;
+  line-height: 1;
+  opacity: .6;
+  padding: 0;
+}
+.scraper-wrap .chip button:hover { opacity: 1; }
+.scraper-wrap #tag-input {
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  padding: .2rem 0;
+  flex: 1;
+  min-width: 110px;
+}
+.scraper-wrap .tag-hint {
+  color: var(--faint);
+  font-size: .72rem;
+  margin-top: .35rem;
+  line-height: 1.5;
+}
+.scraper-wrap kbd {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: .7rem;
+  color: var(--muted);
+}
+
+.scraper-wrap .presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .55rem;
+  align-items: center;
+}
+.scraper-wrap .preset {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 600;
+  padding: .2rem .55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.scraper-wrap .preset:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(74, 222, 128, .08);
+}
+.scraper-wrap .preset.used { opacity: .35; pointer-events: none; }
+.scraper-wrap .preset-label,
+.scraper-wrap .pages-label {
+  color: var(--faint);
+  font-size: .72rem;
+  align-self: center;
+}
+.scraper-wrap .pages-label { font-size: .78rem; }
+.scraper-wrap .maps-cat-custom:focus { border-color: var(--cyan); }
+.scraper-wrap .social-warn {
+  color: var(--violet);
+  font-size: .73rem;
+  margin-top: .65rem;
+  line-height: 1.45;
+}
+
+.scraper-wrap .range-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.scraper-wrap .range-row input[type="range"] {
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--accent);
+  box-shadow: none;
+}
+.scraper-wrap .range-val {
+  background: rgba(74, 222, 128, .12);
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 800;
+  padding: .2rem .55rem;
+  border-radius: 6px;
+  min-width: 28px;
+  text-align: center;
+  border: 1px solid rgba(74, 222, 128, .2);
+}
+
+.scraper-wrap .social-card {
+  background: rgba(167, 139, 250, .08);
+  border: 1px solid rgba(167, 139, 250, .22);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: .85rem;
+}
+[data-theme="light"] .scraper-wrap .social-card {
+  background: rgba(124, 58, 237, .06);
+  border-color: rgba(124, 58, 237, .18);
+}
+.scraper-wrap .social-body { flex: 1; min-width: 0; }
+.scraper-wrap .social-title {
+  font-size: .92rem;
+  font-weight: 800;
+  color: var(--violet);
+  margin-bottom: .25rem;
+}
+.scraper-wrap .social-desc {
+  font-size: .78rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.scraper-wrap .social-desc strong { color: var(--text); }
+.scraper-wrap .social-icons {
+  display: flex;
+  gap: .3rem;
+  flex-wrap: wrap;
+  margin-top: .4rem;
+  font-size: 1rem;
+}
+
+.scraper-wrap .sw-wrap { flex-shrink: 0; margin-top: .15rem; }
+.scraper-wrap .sw-input { display: none; }
+.scraper-wrap .sw-label {
+  display: block;
+  width: 44px;
+  height: 26px;
+  background: var(--border);
+  border-radius: 99px;
+  position: relative;
+  cursor: pointer;
+  transition: background .2s;
+}
+.scraper-wrap .sw-label::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: var(--muted);
+  border-radius: 50%;
+  transition: transform .2s, background .2s;
+}
+.scraper-wrap .sw-input:checked + .sw-label {
+  background: rgba(167, 139, 250, .35);
+  border: 1px solid rgba(167, 139, 250, .45);
+}
+.scraper-wrap .sw-input:checked + .sw-label::after {
+  transform: translateX(18px);
+  background: var(--violet);
+}
+
+.scraper-wrap .plat-grid {
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .4rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+}
+.scraper-wrap .plat-grid.show { display: grid; }
+@media (max-width: 480px) {
+  .scraper-wrap .plat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.scraper-wrap .plat {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: .4rem .55rem;
+  cursor: pointer;
+  font-size: .74rem;
+  color: var(--muted);
+  font-weight: 600;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.scraper-wrap .plat input { display: none; }
+.scraper-wrap .plat .pdot {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--border);
+  border-radius: 3px;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.scraper-wrap .plat.on {
+  background: rgba(167, 139, 250, .12);
+  border-color: rgba(167, 139, 250, .35);
+  color: var(--violet);
+}
+.scraper-wrap .plat.on .pdot {
+  background: var(--violet);
+  border-color: var(--violet);
+}
+
+.scraper-wrap .div {
+  height: 1px;
+  background: var(--border);
+  margin: 1rem 0;
+}
+
+.scraper-wrap #run {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: .9rem 1rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 16px rgba(74, 222, 128, .28);
+}
+.scraper-wrap #run:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.scraper-wrap #run:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.scraper-wrap .status {
+  margin-top: 1rem;
+  border-radius: 10px;
+  padding: 1.25rem;
+  text-align: center;
+  display: none;
+}
+.scraper-wrap .status.show { display: block; }
+.scraper-wrap #s-loading {
+  background: rgba(34, 211, 238, .08);
+  border: 1px solid rgba(34, 211, 238, .22);
+}
+.scraper-wrap .spin {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(34, 211, 238, .15);
+  border-top-color: var(--cyan);
+  border-radius: 50%;
+  animation: scraper-spin .9s linear infinite;
+  margin: 0 auto .85rem;
+}
+@keyframes scraper-spin { to { transform: rotate(360deg); } }
+.scraper-wrap #s-loading p { color: var(--cyan); font-weight: 700; font-size: .9rem; }
+.scraper-wrap #s-loading small {
+  color: var(--muted);
+  font-size: .76rem;
+  display: block;
+  margin-top: .3rem;
+}
+.scraper-wrap #s-ok {
+  background: rgba(74, 222, 128, .1);
+  border: 1px solid rgba(74, 222, 128, .22);
+}
+.scraper-wrap #ok-msg {
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin-bottom: .3rem;
+}
+.scraper-wrap #ok-sub { color: var(--muted); font-size: .82rem; }
+.scraper-wrap #s-empty {
+  background: rgba(251, 191, 36, .08);
+  border: 1px solid rgba(251, 191, 36, .25);
+}
+.scraper-wrap #s-empty p { color: #d97706; font-weight: 600; font-size: .88rem; }
+[data-theme="dark"] .scraper-wrap #s-empty p { color: #fbbf24; }
+.scraper-wrap #s-err {
+  background: rgba(248, 113, 113, .08);
+  border: 1px solid rgba(248, 113, 113, .25);
+}
+.scraper-wrap #err-msg { color: var(--danger); font-weight: 600; font-size: .86rem; }
+
+@media (max-width: 640px) {
+  .scraper-wrap .scraper-card { padding: 1.1rem; }
+  .scraper-wrap input,
+  .scraper-wrap select,
+  .scraper-wrap textarea { font-size: 16px !important; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="scraper-wrap">
+  <div class="page-intro">
+    <h2>Scraper</h2>
+    <p>Extract phone, email, website, and social data from Google Maps or Search.</p>
+  </div>
+  <div class="scraper-card">
+
+    <div class="tabs">
+      <button class="tab active" id="tab-maps" onclick="switchTab('maps')">📍 Google Maps</button>
+      <button class="tab" id="tab-search" onclick="switchTab('search')">🔍 Google Search</button>
+    </div>
+
+    <div class="panel active" id="panel-maps">
+
+      <div class="section">
+        <div class="section-label"><span class="dot" style="background:#fbbf24"></span>Google Maps Access</div>
+        <div class="hint-text">
+          {% if maps_requires_api %}
+            {% if has_maps_api_key %}
+              Google Maps scraping is using the admin API key.
+            {% else %}
+              Admin selected API mode, but the API key is missing.
+            {% endif %}
+          {% else %}
+            Google Maps scraping is running without an API key.
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <div class="field-label">Location <span class="req">*</span></div>
+          <input id="maps-loc" type="text" placeholder="New York, NY">
+        </div>
+        <div class="field">
+          <div class="field-label">Keyword <span class="opt">optional</span></div>
+          <input id="maps-kw" type="text" placeholder="e.g. Luxury, Vegan">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <div class="field-label">Category <span class="opt">optional</span></div>
+          <select id="maps-cat" onchange="toggleCustomCat()">
+            <option value="">Any Category</option>
+            <option>Hotel</option><option>Restaurant</option><option>Hospital</option>
+            <option>Dentist</option><option>Real Estate Agency</option><option>Law Firm</option>
+            <option>Gym</option><option>Salon</option><option>Digital Marketing Agency</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <input id="maps-cat-custom" type="text" placeholder="e.g. Plumber, Bakery"
+                 class="maps-cat-custom" style="display:none;margin-top:.5rem">
+        </div>
+        <div class="field">
+          <div class="field-label">Max Results <span class="opt">1–200</span></div>
+          <input id="maps-max" type="number" min="1" max="200" value="20">
+        </div>
+      </div>
+
+    </div><div class="panel" id="panel-search">
+
+      <div class="field" style="margin-bottom:1rem">
+        <div class="field-label">Search Query <span class="req">*</span></div>
+        <input id="s-query" type="text" placeholder="e.g. marketing agencies in Austin">
+      </div>
+
+      <div class="field" style="margin-bottom:1rem">
+        <div class="field-label">Filter Tags <span class="opt">optional</span></div>
+        <div class="tag-box" id="tag-box" onclick="document.getElementById('tag-input').focus()">
+          <input id="tag-input" placeholder="Type tag, press Enter or ," onkeydown="tagKey(event)">
+        </div>
+        <div class="tag-hint">
+          Tags refine the query and appear as a "Tags Matched" column in the CSV.<br>
+          Press <kbd>Enter</kbd> or <kbd>,</kbd> to add · <kbd>Backspace</kbd> to remove last.
+        </div>
+        <div class="presets" id="presets">
+          <span class="preset-label">Quick:</span>
+          <span class="preset" onclick="addPreset(this,'B2B')">B2B</span>
+          <span class="preset" onclick="addPreset(this,'SaaS')">SaaS</span>
+          <span class="preset" onclick="addPreset(this,'email marketing')">email marketing</span>
+          <span class="preset" onclick="addPreset(this,'digital marketing')">digital marketing</span>
+          <span class="preset" onclick="addPreset(this,'ecommerce')">ecommerce</span>
+          <span class="preset" onclick="addPreset(this,'startup')">startup</span>
+          <span class="preset" onclick="addPreset(this,'agency')">agency</span>
+          <span class="preset" onclick="addPreset(this,'freelance')">freelance</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:1rem">
+        <div class="field-label">Pages to Scrape <span class="opt">~10 results/page</span></div>
+        <div class="range-row">
+          <input type="range" id="s-pages" min="1" max="10" value="2"
+                 oninput="document.getElementById('pages-val').textContent=this.value">
+          <div class="range-val" id="pages-val">2</div>
+          <span class="pages-label">pages</span>
+        </div>
+      </div>
+
+      <div class="div"></div>
+
+      <div class="social-card">
+        <div class="social-body">
+          <div class="social-title">🔗 Social Media Scraping</div>
+          <div class="social-desc">
+            Finds social profile URLs on each website and saves them to the database.
+            When enabled, <strong>visits each profile</strong> to extract extra phone/email.
+          </div>
+          <div class="social-icons" id="social-icons">
+            <span>📘</span><span>📸</span><span>🐦</span>
+            <span>💼</span><span>▶️</span><span>🎵</span>
+          </div>
+          <div class="plat-grid" id="plat-grid">
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="facebook"><input type="checkbox" checked><span class="pdot"></span>📘 Facebook</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="instagram"><input type="checkbox" checked><span class="pdot"></span>📸 Instagram</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="linkedin"><input type="checkbox" checked><span class="pdot"></span>💼 LinkedIn</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="twitter"><input type="checkbox" checked><span class="pdot"></span>🐦 Twitter/X</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="youtube"><input type="checkbox" checked><span class="pdot"></span>▶️ YouTube</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="tiktok"><input type="checkbox" checked><span class="pdot"></span>🎵 TikTok</label>
+            <label class="plat on" onclick="togglePlat(event, this)" data-platform="pinterest"><input type="checkbox" checked><span class="pdot"></span>📌 Pinterest</label>
+          </div>
+          <p id="social-warn" class="social-warn" style="display:none">
+            ⚠ Deep scraping visits every profile — adds significant time per lead.
+          </p>
+        </div>
+        <div class="sw-wrap">
+          <input type="checkbox" id="sw-social" class="sw-input" onchange="onSocialToggle(this)">
+          <label for="sw-social" class="sw-label"></label>
+        </div>
+      </div>
+
+    </div><button id="run" onclick="run()">⚡ Run Extractor</button>
+
+    <div class="status" id="s-loading">
+      <div class="spin"></div>
+      <p>Processing…</p>
+      <small id="loading-hint">Fetching data and visiting websites for contact details.</small>
+    </div>
+    <div class="status" id="s-ok">
+      <div id="ok-msg"></div>
+      <div id="ok-sub">Leads saved to database</div>
+    </div>
+    <div class="status" id="s-empty">
+      <p>No valid leads found. Try a different query or location.</p>
+    </div>
+    <div class="status" id="s-err">
+      <p id="err-msg"></p>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const HAS_MAPS_API_KEY = {{ 'true' if has_maps_api_key else 'false' }};
+const MAPS_REQUIRES_API = {{ 'true' if maps_requires_api else 'false' }};
+
+// ── STATE ────────────────────────────────────
+let currentTab = 'maps';
+let tags = [];
+
+// ── TABS ─────────────────────────────────────
+function switchTab(t) {
+  currentTab = t;
+  ['maps','search'].forEach(m => {
+    document.getElementById(`panel-${m}`).classList.toggle('active', m===t);
+    document.getElementById(`tab-${m}`).classList.toggle('active', m===t);
+  });
+  hideAll();
+}
+
+// ── EYE TOGGLE ───────────────────────────────
+function toggleEye(id, btn) {
+  const el = document.getElementById(id);
+  const vis = el.type === 'text';
+  el.type = vis ? 'password' : 'text';
+  btn.textContent = vis ? '👁' : '🙈';
+}
+
+// ── CUSTOM CATEGORY ───────────────────────────
+function toggleCustomCat() {
+  const sel = document.getElementById('maps-cat');
+  const inp = document.getElementById('maps-cat-custom');
+  inp.style.display = sel.value === 'custom' ? 'block' : 'none';
+  if (sel.value === 'custom') inp.focus();
+}
+
+// ── TAGS ─────────────────────────────────────
+function renderTags() {
+  const box = document.getElementById('tag-box');
+  const inp = document.getElementById('tag-input');
+  box.querySelectorAll('.chip').forEach(c => c.remove());
+  tags.forEach((t, i) => {
+    const c = document.createElement('span');
+    c.className = 'chip';
+    c.innerHTML = `${esc(t)}<button onclick="removeTag(${i})">×</button>`;
+    box.insertBefore(c, inp);
+  });
+  document.querySelectorAll('.preset').forEach(p =>
+    p.classList.toggle('used', tags.includes(p.textContent.trim()))
+  );
+}
+function addTag(raw) {
+  const v = raw.trim().replace(/,+$/, '').trim();
+  if (v && !tags.includes(v)) { tags.push(v); renderTags(); }
+}
+function removeTag(i) { tags.splice(i, 1); renderTags(); }
+function tagKey(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault(); addTag(e.target.value); e.target.value = '';
+  } else if (e.key === 'Backspace' && !e.target.value && tags.length) {
+    removeTag(tags.length - 1);
+  }
+}
+function addPreset(el, tag) { addTag(tag); }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── SOCIAL TOGGLE ────────────────────────────
+function onSocialToggle(cb) {
+  document.getElementById('plat-grid').classList.toggle('show', cb.checked);
+  document.getElementById('social-warn').style.display = cb.checked ? 'block' : 'none';
+  document.getElementById('social-icons').style.display = cb.checked ? 'none' : 'flex';
+}
+function togglePlat(e, el) {
+  if (e.target.tagName === 'INPUT') return;
+  e.preventDefault();
+  el.classList.toggle('on');
+  el.querySelector('input').checked = el.classList.contains('on');
+}
+
+// ── STATUS ───────────────────────────────────
+function hideAll() {
+  ['s-loading','s-ok','s-empty','s-err'].forEach(id =>
+    document.getElementById(id).classList.remove('show'));
+}
+function show(id) { hideAll(); document.getElementById(id).classList.add('show'); }
+
+// ── RUN ──────────────────────────────────────
+async function run() {
+  const btn = document.getElementById('run');
+
+  // Flush partial tag
+  const ti = document.getElementById('tag-input');
+  if (ti?.value.trim()) { addTag(ti.value); ti.value = ''; }
+
+  const socialOn = document.getElementById('sw-social')?.checked || false;
+  
+  // Collect selected platforms
+  const selected_platforms = [];
+  if (socialOn) {
+    document.querySelectorAll('#plat-grid .plat.on').forEach(el => {
+      const plat = el.getAttribute('data-platform');
+      if (plat === 'twitter') selected_platforms.push('twitter', 'x');
+      else selected_platforms.push(plat);
+    });
+  }
+
+  let payload = { 
+    mode: currentTab, 
+    scrape_social: socialOn,
+    selected_platforms: selected_platforms
+  };
+
+  if (currentTab === 'maps') {
+    const loc = document.getElementById('maps-loc').value.trim();
+    if (MAPS_REQUIRES_API && !HAS_MAPS_API_KEY) { alert('Admin must add a Google Maps API key first.'); return; }
+    if (!loc) { alert('Location is required.'); return; }
+    let cat = document.getElementById('maps-cat').value;
+    if (cat === 'custom') cat = document.getElementById('maps-cat-custom').value.trim();
+    payload = { ...payload,
+      location: loc,
+      keyword: document.getElementById('maps-kw').value.trim(),
+      category: cat,
+      max_results: parseInt(document.getElementById('maps-max').value) || 20,
+    };
+    document.getElementById('loading-hint').textContent =
+      MAPS_REQUIRES_API
+        ? `Running Google Maps search in admin API mode and visiting websites for contact details...`
+        : `Running Google Maps browser search without an API key and visiting websites for contact details...`;
+  } else {
+    const q = document.getElementById('s-query').value.trim();
+    if (!q) { alert('Search query is required.'); return; }
+    const pages = document.getElementById('s-pages').value;
+    const tagNote = tags.length ? ` with ${tags.length} tag filter(s)` : '';
+    document.getElementById('loading-hint').textContent =
+      `Searching Google${tagNote} across ${pages} page(s) and extracting contacts from each site…`;
+    payload = { ...payload, search_query: q, tags, pages };
+  }
+
+  btn.disabled = true;
+  show('s-loading');
+
+  try {
+    const res  = await fetch('/scrape', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    btn.disabled = false;
+
+    if (data.status === 'success') {
+      document.getElementById('ok-msg').textContent = `✓ ${data.count} leads saved!`;
+      show('s-ok');
+    } else if (data.status === 'error') {
+      document.getElementById('err-msg').textContent = `⚠ ${data.message}`;
+      show('s-err');
+    } else {
+      show('s-empty');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    document.getElementById('err-msg').textContent =
+      'Server error — make sure the backend is running.';
+    show('s-err');
+  }
+}
+</script>
+{% endblock %}

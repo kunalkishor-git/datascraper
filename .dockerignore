@@ -1,0 +1,13 @@
+.sixth/
+.venv/
+venv/
+__pycache__/
+.env
+.git/
+.vscode/
+*.sql
+api.txt
+map api.txt
+Dockerfile
+.dockerignore
+.gitignore

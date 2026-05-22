@@ -1,0 +1,610 @@
+{% extends "layout.html" %}
+{% block title %}Admin — DATA Scraper{% endblock %}
+{% block extra_css %}
+    <style>
+        .page-title h2 { font-family:'Syne',sans-serif; font-size:1.85rem; }
+        .page-title p { color:var(--muted); margin-top:.35rem; font-size:.9rem; }
+        .top-actions { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+        .btn,.link-btn {
+            border:1px solid var(--border); border-radius:8px; padding:.65rem .85rem; background:var(--panel);
+            color:var(--text); text-decoration:none; font-weight:800; font-size:.84rem; cursor:pointer; text-align: center;
+        }
+        .btn:hover,.link-btn:hover { border-color:var(--accent); color:var(--accent); }
+        .primary { background:var(--accent); color:#fff; border-color:transparent; }
+        .primary:hover { color:#fff; filter:brightness(1.05); }
+        .danger { color:var(--danger); border-color:rgba(220,38,38,.28); background:rgba(220,38,38,.05); }
+        .danger:hover { border-color:var(--danger); background:rgba(220,38,38,.1); }
+        .icon-btn { width:40px; height:40px; display:grid; place-items:center; padding:0; font-size:1.2rem; }
+        .btn:disabled { opacity:.45; cursor:not-allowed; }
+        
+        .panel { display:none; } .panel.active { display:block; }
+        
+        /* Stats Cards */
+        .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.85rem; margin-bottom:1rem; }
+        .stat-card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem; }
+        [data-theme="dark"] .stat-card { background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02)); }
+        
+        .stat-label { color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; }
+        .stat-value { font-family:'Syne',sans-serif; font-size:1.75rem; margin-top:.35rem; }
+        .stat-sub { color:var(--faint); font-size:.78rem; margin-top:.25rem; }
+        
+        .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.05); width: 100%; }
+        [data-theme="dark"] .card { box-shadow:0 18px 50px rgba(0,0,0,.26); }
+        
+        .card-head { padding:1rem 1rem .25rem; display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap: wrap; }
+        .card-head h3 { font-size:1rem; }
+        .card-head p { color:var(--muted); font-size:.82rem; margin-top:.25rem; line-height:1.5; }
+        .card-body { padding:1rem; }
+        .filters { display:grid; grid-template-columns:minmax(220px,1fr) 180px auto; gap:.65rem; margin-bottom:.8rem; }
+        
+        input,select,textarea {
+            width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+            border-radius:8px; padding:.68rem .75rem; font-family:inherit; outline:none;
+        }
+        textarea { min-height:110px; resize:vertical; line-height:1.45; }
+        input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(74,222,128,.1); }
+        
+        .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%; }
+        table { width:100%; border-collapse:collapse; min-width:800px; }
+        th,td { text-align:left; border-bottom:1px solid var(--border); padding:.78rem; font-size:.86rem; vertical-align:top; }
+        th { color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; background:var(--side); position:sticky; top:0; z-index:2; }
+        
+        .badge,.pill { display:inline-flex; border-radius:999px; padding:.22rem .5rem; font-size:.72rem; font-weight:800; border:1px solid var(--border); margin-bottom: 2px;}
+        .badge { color:var(--violet); background:rgba(167,139,250,.09); border-color:rgba(167,139,250,.24); }
+        [data-theme="light"] .badge { background:rgba(124,58,237,.05); }
+        
+        .badge.user { color:var(--cyan); background:rgba(34,211,238,.08); border-color:rgba(34,211,238,.24); }
+        .pill.on { color:var(--accent); border-color:rgba(74,222,128,.25); background:rgba(74,222,128,.08); }
+        .pill.off { color:var(--danger); border-color:rgba(248,113,113,.25); background:rgba(248,113,113,.08); }
+        
+        .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.6); z-index:150; padding:1rem; backdrop-filter: blur(4px); }
+        .modal.show { display:flex; }
+        .modal-card { width:min(560px,100%); background:var(--panel); border:1px solid var(--border); border-radius:14px; box-shadow:0 24px 80px rgba(0,0,0,.2); max-height: 90vh; overflow-y: auto;}
+        .modal-head { padding:1rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+        .modal-body { padding:1rem; display:grid; gap:.75rem; }
+        .modal-actions { display:flex; justify-content:flex-end; gap:.55rem; padding:1rem; border-top:1px solid var(--border); }
+        .check-row { display:flex; flex-wrap:wrap; gap:.65rem; color:var(--muted); font-size:.84rem; }
+        .check-row input,.row-check,#select-all,#lead-select-all { width:16px; height:16px; accent-color:var(--accent); }
+        .switch-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.85rem; background:var(--panel2); border:1px solid var(--border); border-radius:10px; }
+        .switch { position:relative; width:50px; height:28px; flex:0 0 auto; }
+        .switch input { display:none; }
+        .slider { position:absolute; inset:0; border-radius:999px; background:var(--border); cursor:pointer; transition:.2s; }
+        .slider::after { content:''; position:absolute; width:22px; height:22px; left:3px; top:3px; border-radius:50%; background:var(--muted); transition:.2s; }
+        .switch input:checked + .slider { background:rgba(74,222,128,.35); border:1px solid var(--accent); }
+        .switch input:checked + .slider::after { transform:translateX(22px); background:var(--accent); }
+        .setting-row { display:grid; gap:.35rem; }
+        .small { color:var(--muted); font-size:.78rem; font-weight:800; }
+        .key-wrap { position:relative; }
+        .key-wrap input { padding-right:2.7rem; }
+        .eye { position:absolute; right:.75rem; top:50%; transform:translateY(-50%); background:transparent; border:0; color:var(--muted); cursor:pointer; }
+        
+        /* Responsive Breakpoints */
+        @media (max-width:1080px) {
+            .layout { display: block; }
+            .sidebar-toggle { display: block; }
+            .sidebar {
+                position: fixed; top: 0; left: 0; width: 280px; height: 100vh;
+                z-index: 100; transform: translateX(-100%); transition: transform 0.3s ease;
+                border-right: 1px solid var(--border); border-bottom: none; overflow-y: auto;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay.show { display: block; }
+            .close-sidebar-btn { display: block; }
+            .filters { grid-template-columns:1fr; }
+        }
+
+        @media (max-width:640px) {
+            .content,.sidebar { padding:1rem; }
+            .topbar { flex-direction:column; align-items:flex-start; }
+            .top-actions { width: 100%; justify-content: flex-start; }
+            .stats { grid-template-columns:repeat(2, 1fr); gap: 0.6rem; }
+            .stat-card { padding: 0.8rem; }
+            .stat-value { font-size: 1.4rem; }
+            .modal-card { margin: 0.5rem; }
+            input, select, textarea { font-size: 16px !important; }
+            .table-scroll { overflow-x: hidden; }
+            table, thead, tbody, th, td, tr { display: block; min-width: 100%; }
+            thead tr { display: none; }
+            tr { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 1rem; background: var(--panel2); overflow: hidden; }
+            td { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 0.8rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+            td:last-child { border-bottom: none; }
+            td::before { content: attr(data-label); font-size: 0.7rem; text-transform: uppercase; color: var(--muted); font-weight: 800; letter-spacing: 0.05em; }
+            td.actions-cell { flex-direction: row; justify-content: space-between; gap: 0.5rem; }
+            td.actions-cell::before { display: none; }
+            td.actions-cell button { flex: 1; margin: 0; }
+            td.checkbox-cell { flex-direction: row; align-items: center; gap: 1rem; background: rgba(255,255,255,0.02); }
+            td.checkbox-cell::before { display: none; }
+            .permissions-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        }
+        .muted { color: var(--muted); }
+    </style>
+{% endblock %}
+{% block content %}
+    <header class="topbar">
+        <div class="page-title">
+            <h2 id="panel-title">Dashboard</h2>
+            <p id="panel-subtitle" class="muted">Overview of users, permissions, and stored leads.</p>
+        </div>
+    </header>
+
+    <section class="panel active" id="panel-dashboard">
+        <div class="stats">
+            <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value">{{ users|length }}</div><div class="stat-sub">All accounts</div></div>
+            <div class="stat-card"><div class="stat-label">Admins</div><div class="stat-value">{{ admin_count }}</div><div class="stat-sub">Full access</div></div>
+            <div class="stat-card"><div class="stat-label">Non-Admins</div><div class="stat-value">{{ standard_count }}</div><div class="stat-sub">Managers & Contributors</div></div>
+            <div class="stat-card"><div class="stat-label">Saved Leads</div><div class="stat-value">{{ lead_count }}</div><div class="stat-sub">In database</div></div>
+        </div>
+        <div class="card">
+            <div class="card-head"><div><h3>User Permissions Overview</h3><p>All users and their role/access state.</p></div></div>
+            <div class="card-body table-scroll">
+                <table>
+                    <thead><tr><th>User</th><th>Role</th><th>Login</th><th>Perms</th></tr></thead>
+                    <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td data-label="User Info">
+                                <strong>{{ u.full_name }}</strong>
+                                <div class="muted" style="font-size:.78rem;">{{ u.email }}</div>
+                            </td>
+                            <td data-label="Role">
+                                <span class="badge {% if u.role == 'contributor' %}user{% endif %}">{{ u.role|title }}</span>
+                            </td>
+                            <td data-label="Login Access">
+                                <span class="pill {% if u.is_active %}on{% else %}off{% endif %}">{{ 'Allowed' if u.is_active else 'Blocked' }}</span>
+                            </td>
+                            <td data-label="Permissions">
+                                <div class="permissions-group">
+                                    {% if u.perm_scraper %}<span class="badge" style="font-size:.6rem;">Scraper</span>{% endif %}
+                                    {% if u.perm_leads %}<span class="badge" style="font-size:.6rem;">Leads</span>{% endif %}
+                                    {% if u.perm_users %}<span class="badge" style="font-size:.6rem;">Users</span>{% endif %}
+                                    {% if u.perm_email %}<span class="badge" style="font-size:.6rem;">Email</span>{% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    {% if user_role == 'admin' %}
+    <section class="panel" id="panel-api">
+        <div class="card">
+            <div class="card-head"><div><h3>Search & Maps API Configuration</h3><p>Configure external APIs for more reliable lead generation. Toggle between Browser Scraper and API mode.</p></div></div>
+            <div class="card-body">
+                <form class="form-grid" method="POST" action="/admin/settings" style="display:grid; gap:1.5rem;">
+                    <div class="setting-group" style="border-bottom: 1px solid var(--border); padding-bottom: 1.5rem;">
+                        <h4 style="margin-bottom: 1rem; color: var(--accent);">Google Maps</h4>
+                        <div class="switch-row">
+                            <div>
+                                <strong>Maps Search Mode</strong>
+                                <p class="muted" style="font-size:.82rem;margin-top:.2rem;">
+                                    <span id="maps-mode-hint">
+                                        {% if maps_search_mode == 'api' %}
+                                            <span style="color:var(--accent);">API mode is ON</span> — uses your API key.
+                                        {% else %}
+                                            <span style="color:var(--cyan);">Browser mode is ON</span> — uses browser automation.
+                                        {% endif %}
+                                    </span>
+                                </p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="maps-mode-toggle" name="maps_search_mode" value="api" {% if maps_search_mode == 'api' %}checked{% endif %} onchange="updateApiHint('maps', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div id="maps-api-key-row" class="setting-row" style="margin-top:.85rem; {% if maps_search_mode != 'api' %}opacity:0.45;{% endif %}">
+                            <label class="small">Google Maps API Key</label>
+                            <div class="key-wrap">
+                                <input id="google_maps_api_key" name="google_maps_api_key" type="password" value="{{ google_maps_api_key }}" placeholder="Required when API mode is on">
+                                <button type="button" class="eye" onclick="toggleEye('google_maps_api_key', this)">Show</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <h4 style="margin-bottom: 1rem; color: var(--violet);">Google Search (SerpApi)</h4>
+                        <div class="switch-row">
+                            <div>
+                                <strong>Search Mode</strong>
+                                <p class="muted" style="font-size:.82rem;margin-top:.2rem;">
+                                    <span id="search-mode-hint">
+                                        {% if google_search_mode == 'api' %}
+                                            <span style="color:var(--violet);">API mode is ON</span> — uses SerpApi.
+                                        {% else %}
+                                            <span style="color:var(--cyan);">Browser mode is ON</span> — uses browser automation.
+                                        {% endif %}
+                                    </span>
+                                </p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="search-mode-toggle" name="google_search_mode" value="api" {% if google_search_mode == 'api' %}checked{% endif %} onchange="updateApiHint('search', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div id="search-api-key-row" class="setting-row" style="margin-top:.85rem; {% if google_search_mode != 'api' %}opacity:0.45;{% endif %}">
+                            <label class="small">SerpApi Key</label>
+                            <div class="key-wrap">
+                                <input id="serp_api_key" name="serp_api_key" type="password" value="{{ serp_api_key }}" placeholder="Your SerpApi API key">
+                                <button type="button" class="eye" onclick="toggleEye('serp_api_key', this)">Show</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn primary" type="submit">Save API Settings</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if user_role == 'admin' or perms.users %}
+    <section class="panel" id="panel-users">
+        <div class="card">
+            <div class="card-head">
+                <div><h3>Users & Permissions</h3><p>Search, select, edit, and delete users. Admins can create all types; Managers can create Managers and Contributors.</p></div>
+                <button class="btn primary icon-btn" type="button" onclick="openAddUserModal()" title="Add user">+</button>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/admin/users/bulk-delete" onsubmit="return confirmBulkUsers()">
+                    <div class="filters">
+                        <input id="user-search" type="search" placeholder="Search users by name, email, role..." oninput="filterUsers()">
+                        <select id="role-filter" onchange="filterUsers()">
+                            <option value="">All roles</option>
+                            <option value="admin">Admins</option>
+                            <option value="manager">Managers</option>
+                            <option value="contributor">Contributors</option>
+                        </select>
+                        <button class="btn danger" type="submit">Delete Selected</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead><tr><th><input id="select-all" type="checkbox" onchange="toggleAllUsers(this)"></th><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody>
+                            {% for u in users %}
+                                <tr class="user-row" data-role="{{ u.role }}" data-user-text="{{ (u.full_name ~ ' ' ~ u.email ~ ' ' ~ u.role)|lower }}">
+                                    <td class="checkbox-cell">
+                                        <input class="row-check user-check" name="user_ids" value="{{ u.id }}" type="checkbox" {% if u.id == current_user_id or (user_role == 'manager' and u.role == 'admin') %}disabled{% endif %} onchange="updateUserSelection()">
+                                        {% if u.id == current_user_id %}<span class="pill on">You</span>{% endif %}
+                                    </td>
+                                    <td data-label="Account">
+                                        <strong>{{ u.full_name }}</strong>
+                                        <div class="muted" style="font-size:.78rem;">{{ u.email }}</div>
+                                    </td>
+                                    <td data-label="Role">
+                                        <span class="badge {% if u.role == 'contributor' %}user{% endif %}">{{ u.role|title }}</span>
+                                    </td>
+                                    <td data-label="Status">
+                                        <span class="pill {% if u.is_active %}on{% else %}off{% endif %}">{{ 'Active' if u.is_active else 'Blocked' }}</span>
+                                    </td>
+                                    <td class="actions-cell">
+                                        {% if user_role == 'admin' or (user_role == 'manager' and u.role != 'admin') %}
+                                        <button class="btn" type="button"
+                                            data-id="{{ u.id }}" data-name="{{ u.full_name|e }}" data-email="{{ u.email|e }}" data-role="{{ u.role }}"
+                                            data-active="{{ 1 if u.is_active else 0 }}" data-viewall="{{ 1 if u.can_view_all_leads else 0 }}"
+                                            data-scraper="{{ 1 if u.perm_scraper else 0 }}" data-leads="{{ 1 if u.perm_leads else 0 }}"
+                                            data-templates="{{ 1 if u.perm_templates else 0 }}" data-campaigns="{{ 1 if u.perm_campaigns else 0 }}"
+                                            data-company="{{ 1 if u.perm_company else 0 }}" data-email_perm="{{ 1 if u.perm_email else 0 }}"
+                                            data-users="{{ 1 if u.perm_users else 0 }}"
+                                            onclick="openEditUserModal(this)">Edit</button>
+                                        {% endif %}
+                                        {% if user_role == 'admin' and u.id != current_user_id %}
+                                        <button class="btn danger" type="submit" formaction="/admin/users/{{ u.id }}/delete">Delete</button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if user_role == 'admin' or perms.templates %}
+    <section class="panel" id="panel-templates">
+        <div class="card">
+            <div class="card-head"><div><h3>Email Templates</h3><p>Create reusable mail templates. Use {business_name} to personalize every email.</p></div></div>
+            <div class="card-body">
+                <form class="form-grid" method="POST" action="/admin/templates/ai-generate" style="display:grid; gap:.75rem; margin-bottom:1rem; padding-bottom:1rem; border-bottom:1px solid var(--border);">
+                    <select name="mail_type" required>
+                        <option value="Introduction">Introduction Mail</option>
+                        <option value="Promotion">Promotion / Offer Mail</option>
+                        <option value="Follow Up">Follow Up Mail</option>
+                        <option value="Partnership">Partnership Mail</option>
+                        <option value="Reactivation">Reactivation Mail</option>
+                    </select>
+                    <textarea name="goal" placeholder="What should this mail do? Example: introduce our services to local hospitals and mention current offers. AI will include {business_name} automatically."></textarea>
+                    <button class="btn primary" type="submit">Generate AI Template</button>
+                </form>
+                <form class="form-grid" method="POST" action="/admin/templates" style="display:grid; gap:.75rem; margin-bottom:1rem;">
+                    <input name="name" placeholder="Template name" required>
+                    <select name="mail_type">
+                        <option value="General">General</option>
+                        <option value="Introduction">Introduction</option>
+                        <option value="Promotion">Promotion</option>
+                        <option value="Follow Up">Follow Up</option>
+                        <option value="Partnership">Partnership</option>
+                        <option value="Reactivation">Reactivation</option>
+                    </select>
+                    <input name="subject" placeholder="Subject, e.g. Quick question for {business_name}" required>
+                    <textarea name="body" placeholder="Body. Available codes: {business_name}, {lead_website}, {lead_snippet}, {company_name}, {sender_name}, {company_services}, {company_description}, {offer_block}, {company_website}" required></textarea>
+                    <button class="btn primary" type="submit">Save Template</button>
+                </form>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Name</th><th>Type</th><th>Subject</th><th>Action</th></tr></thead>
+                        <tbody>
+                        {% for template in email_templates %}
+                            <tr>
+                                <td data-label="Name"><strong>{{ template.name }}</strong></td>
+                                <td data-label="Type">{{ template.mail_type }}</td>
+                                <td data-label="Subject" class="muted">{{ template.subject }}</td>
+                                <td class="actions-cell">
+                                    <form method="POST" action="/admin/templates/{{ template.id }}/delete"><button class="btn danger" type="submit">Delete</button></form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if user_role == 'admin' or perms.campaigns %}
+    <section class="panel" id="panel-campaigns">
+        <div class="card">
+            <div class="card-head"><div><h3>Campaign Offers</h3><p>Promotions saved here can be selected during email outreach, or users can choose no offer.</p></div></div>
+            <div class="card-body">
+                <form class="form-grid" method="POST" action="/admin/campaigns" style="display:grid; gap:.75rem; margin-bottom:1rem;">
+                    <input name="title" placeholder="Offer title" required>
+                    <textarea name="details" placeholder="Promotion details"></textarea>
+                    <input name="cta" placeholder="Call to action">
+                    <button class="btn primary" type="submit">Save Campaign</button>
+                </form>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Offer</th><th>Details</th><th>CTA</th><th>Action</th></tr></thead>
+                        <tbody>
+                        {% for campaign in campaigns %}
+                            <tr>
+                                <td data-label="Offer"><strong>{{ campaign.title }}</strong></td>
+                                <td data-label="Details" class="muted">{{ campaign.details }}</td>
+                                <td data-label="CTA">{{ campaign.cta }}</td>
+                                <td class="actions-cell">
+                                    <form method="POST" action="/admin/campaigns/{{ campaign.id }}/delete"><button class="btn danger" type="submit">Delete</button></form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="muted">No campaigns saved.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if user_role == 'admin' or perms.company %}
+    <section class="panel" id="panel-company">
+        <div class="card">
+            <div class="card-head"><div><h3>Company Details</h3><p>These details are used when AI generates templates and when templates are rendered.</p></div></div>
+            <div class="card-body">
+                <form class="form-grid" method="POST" action="/admin/company" style="display:grid; gap:.75rem;">
+                    <input name="company_name" value="{{ company_details.company_name }}" placeholder="Company name">
+                    <input name="sender_name" value="{{ company_details.sender_name }}" placeholder="Sender name">
+                    <input name="company_services" value="{{ company_details.company_services }}" placeholder="Main services">
+                    <input name="company_location" value="{{ company_details.company_location }}" placeholder="Location">
+                    <input name="company_website" value="{{ company_details.company_website }}" placeholder="Website">
+                    <textarea name="company_description" placeholder="What your company does">{{ company_details.company_description }}</textarea>
+                    <button class="btn primary" type="submit">Save Company Details</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if user_role == 'admin' or perms.email %}
+    <section class="panel" id="panel-email">
+        {% include 'partials/email_outreach.html' %}
+    </section>
+    {% endif %}
+
+    <div class="modal" id="add-user-modal">
+        <form class="modal-card" method="POST" action="/admin/users">
+            <div class="modal-head"><h3>Add User</h3><button class="btn" type="button" onclick="closeModal('add-user-modal')">Close</button></div>
+            <div class="modal-body">
+                <input name="full_name" placeholder="Full name" required>
+                <input name="email" type="email" placeholder="Email address" required>
+                <input name="password" type="password" placeholder="Password" minlength="6" required>
+                <label class="small">User Role</label>
+                <select name="role" id="add-role" onchange="applyDefaultPerms('add')">
+                    <option value="contributor">Contributor (Normal User)</option>
+                    <option value="manager">Manager</option>
+                    {% if user_role == 'admin' %}<option value="admin">Admin</option>{% endif %}
+                </select>
+                <label class="small">Tab Permissions</label>
+                <div class="check-row">
+                    <label><input type="checkbox" name="perm_scraper" id="add-scraper" checked> Scraper</label>
+                    <label><input type="checkbox" name="perm_leads" id="add-leads" checked> Leads</label>
+                    <label><input type="checkbox" name="perm_templates" id="add-templates"> Templates</label>
+                    <label><input type="checkbox" name="perm_campaigns" id="add-campaigns"> Campaigns</label>
+                    <label><input type="checkbox" name="perm_company" id="add-company"> Company Info</label>
+                    <label><input type="checkbox" name="perm_email" id="add-perm-email"> Email Outreach</label>
+                    <label><input type="checkbox" name="perm_users" id="add-users"> Users & Perms</label>
+                </div>
+
+            </div>
+            <div class="modal-actions"><button class="btn primary" type="submit">Create Account</button></div>
+        </form>
+    </div>
+
+    <div class="modal" id="edit-user-modal">
+        <form class="modal-card" method="POST" id="edit-user-form">
+            <div class="modal-head"><h3>Edit User</h3><button class="btn" type="button" onclick="closeModal('edit-user-modal')">Close</button></div>
+            <div class="modal-body">
+                <input id="edit-name" name="full_name" placeholder="Full name" required>
+                <input id="edit-email" name="email" type="email" placeholder="Email address" required>
+                <input id="edit-password" name="password" type="password" placeholder="New password (leave blank to keep current)">
+                <label class="small">User Role</label>
+                <select id="edit-role" name="role" onchange="applyDefaultPerms('edit')">
+                    <option value="contributor">Contributor</option>
+                    <option value="manager">Manager</option>
+                    {% if user_role == 'admin' %}<option value="admin">Admin</option>{% endif %}
+                </select>
+
+                <label class="small">Account Status & Data</label>
+                <div class="check-row">
+                    <label><input id="edit-active" type="checkbox" name="is_active"> Login access</label>
+                    <label><input id="edit-viewall" type="checkbox" name="can_view_all_leads"> View all leads</label>
+                </div>
+                <label class="small">Tab Permissions</label>
+                <div class="check-row">
+                    <label><input id="edit-scraper" type="checkbox" name="perm_scraper"> Scraper</label>
+                    <label><input id="edit-leads" type="checkbox" name="perm_leads"> Leads</label>
+                    <label><input id="edit-templates" type="checkbox" name="perm_templates"> Templates</label>
+                    <label><input id="edit-campaigns" type="checkbox" name="perm_campaigns"> Campaigns</label>
+                    <label><input id="edit-company" type="checkbox" name="perm_company"> Company Info</label>
+                    <label><input id="edit-perm-email" type="checkbox" name="perm_email"> Email Outreach</label>
+                    <label><input id="edit-users" type="checkbox" name="perm_users"> Users & Perms</label>
+                </div>
+            </div>
+            <div class="modal-actions"><button class="btn primary" type="submit">Save Changes</button></div>
+        </form>
+    </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    function updateApiHint(type, isApi) {
+        if (type === 'maps') {
+            const hint = document.getElementById('maps-mode-hint');
+            const keyRow = document.getElementById('maps-api-key-row');
+            if (hint) {
+                hint.innerHTML = isApi ? '<span style="color:var(--accent);">API mode is ON</span> — uses your API key.' : '<span style="color:var(--cyan);">Browser mode is ON</span> — uses browser automation.';
+            }
+            if (keyRow) keyRow.style.opacity = isApi ? '1' : '0.45';
+        } else if (type === 'search') {
+            const hint = document.getElementById('search-mode-hint');
+            const keyRow = document.getElementById('search-api-key-row');
+            if (hint) {
+                hint.innerHTML = isApi ? '<span style="color:var(--violet);">API mode is ON</span> — uses SerpApi.' : '<span style="color:var(--cyan);">Browser mode is ON</span> — uses browser automation.';
+            }
+            if (keyRow) keyRow.style.opacity = isApi ? '1' : '0.45';
+        }
+    }
+
+    function toggleEye(id, btn) {
+        const el = document.getElementById(id);
+        const vis = el.type === 'text';
+        el.type = vis ? 'password' : 'text';
+        btn.textContent = vis ? 'Show' : 'Hide';
+    }
+
+    const titles = {
+        dashboard: ['Dashboard', 'Overview of users, permissions, and stored leads.'],
+        users: ['Users & Permissions', 'Search, select, edit, and delete users.'],
+        templates: ['Email Templates', 'Create and manage outreach mail templates.'],
+        campaigns: ['Campaigns', 'Save promotions and offers for outreach.'],
+        company: ['Company Info', 'Save company details for generated templates.'],
+        api: ['API Settings', 'Configure Search and Maps API modes.'],
+        email: ['Email Outreach', 'Select leads, templates, and campaigns to send outreach mail.']
+    };
+    
+    function showPanel(name, item) {
+        document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+        const panel = document.getElementById(`panel-${name}`);
+        if (!panel) return;
+        panel.classList.add('active');
+        document.querySelectorAll('.menu .nav-item[data-target]').forEach(nav => nav.classList.remove('active'));
+        if (item) item.classList.add('active');
+        const [title, subtitle] = titles[name] || titles.dashboard;
+        document.getElementById('panel-title').textContent = title;
+        document.getElementById('panel-subtitle').textContent = subtitle;
+        history.replaceState(null, '', `#${name}`);
+        if (name === 'email' && typeof initEmailOutreach === 'function') initEmailOutreach();
+        if (window.innerWidth <= 1080 && document.getElementById('app-sidebar').classList.contains('open')) toggleAppSidebar();
+    }
+    
+    function applyDefaultPerms(prefix) {
+        const role = document.getElementById(`${prefix}-role`).value;
+        const scraper = document.getElementById(`${prefix}-scraper`);
+        const leads = document.getElementById(`${prefix}-leads`);
+        const templates = document.getElementById(`${prefix}-templates`);
+        const campaigns = document.getElementById(`${prefix}-campaigns`);
+        const company = document.getElementById(`${prefix}-company`);
+        const email = document.getElementById(`${prefix}-perm-email`);
+        const users = document.getElementById(`${prefix}-users`);
+        
+        if (role === 'admin') {
+            [scraper, leads, templates, campaigns, company, email, users].forEach(el => { if(el) el.checked = true; });
+        } else if (role === 'manager') {
+            [scraper, leads, templates, campaigns, email, users, company].forEach(el => { if(el) el.checked = true; });
+        } else { // contributor
+            [scraper, leads].forEach(el => { if(el) el.checked = true; });
+            [templates, campaigns, company, email, users].forEach(el => { if(el) el.checked = false; });
+        }
+    }
+
+    function openAddUserModal() { 
+        document.getElementById('add-user-modal').classList.add('show');
+        applyDefaultPerms('add'); // Pre-set defaults
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openEditUserModal(btn) {
+        document.getElementById('edit-user-form').action = `/admin/users/${btn.dataset.id}/update`;
+        document.getElementById('edit-name').value = btn.dataset.name;
+        document.getElementById('edit-email').value = btn.dataset.email;
+        document.getElementById('edit-password').value = '';
+        document.getElementById('edit-role').value = btn.dataset.role;
+        document.getElementById('edit-active').checked = btn.dataset.active === '1';
+        document.getElementById('edit-viewall').checked = btn.dataset.viewall === '1';
+        document.getElementById('edit-scraper').checked = btn.dataset.scraper === '1';
+        document.getElementById('edit-leads').checked = btn.dataset.leads === '1';
+        document.getElementById('edit-templates').checked = btn.dataset.templates === '1';
+        document.getElementById('edit-campaigns').checked = btn.dataset.campaigns === '1';
+        document.getElementById('edit-company').checked = btn.dataset.company === '1';
+        document.getElementById('edit-perm-email').checked = btn.dataset.email_perm === '1';
+        document.getElementById('edit-users').checked = btn.dataset.users === '1';
+        document.getElementById('edit-user-modal').classList.add('show');
+    }
+    
+    function filterUsers() {
+        const q = (document.getElementById('user-search').value || '').toLowerCase();
+        const role = document.getElementById('role-filter').value;
+        document.querySelectorAll('.user-row').forEach(row => {
+            const okText = !q || row.dataset.userText.includes(q);
+            const okRole = !role || row.dataset.role === role;
+            row.style.display = okText && okRole ? '' : 'none';
+        });
+        updateUserSelection();
+    }
+    
+    function visibleUserChecks() { return Array.from(document.querySelectorAll('.user-check:not(:disabled)')).filter(cb => cb.closest('tr').style.display !== 'none'); }
+    function toggleAllUsers(box) { visibleUserChecks().forEach(cb => cb.checked = box.checked); updateUserSelection(); }
+    function updateUserSelection() {
+        const checks = visibleUserChecks();
+        const selected = checks.filter(cb => cb.checked).length;
+        const all = document.getElementById('select-all');
+        if (all) { all.checked = checks.length > 0 && selected === checks.length; all.indeterminate = selected > 0 && selected < checks.length; }
+    }
+    function confirmBulkUsers() {
+        const selected = Array.from(document.querySelectorAll('.user-check:checked')).length;
+        if (!selected) { alert('Select at least one user first.'); return false; }
+        return confirm(`Delete ${selected} selected user(s)?`);
+    }
+    document.querySelectorAll('.modal').forEach(modal => { modal.addEventListener('click', event => { if (event.target === modal) modal.classList.remove('show'); }); });
+    function syncPanelFromHash() {
+        const name = location.hash.replace('#', '') || 'dashboard';
+        const item = document.querySelector(`.menu .nav-item[data-target="${name}"]`);
+        if (item && document.getElementById(`panel-${name}`)) showPanel(name, item);
+    }
+    window.addEventListener('hashchange', syncPanelFromHash);
+    syncPanelFromHash();
+</script>
+<script src="{{ url_for('static', filename='email_outreach.js') }}"></script>
+{% endblock %}

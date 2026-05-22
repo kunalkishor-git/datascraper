@@ -1,0 +1,410 @@
+{% extends "layout.html" %}
+{% block title %}Leads — DATA Scraper{% endblock %}
+{% block extra_css %}
+    <style>
+        .leads-shell { max-width: 1440px; margin: 0 auto; width: 100%; }
+
+        /* Tabs */
+        .tabs {
+            display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+            background: var(--panel); padding: 0.4rem; border-radius: 10px;
+            border: 1px solid var(--border); width: fit-content;
+        }
+        .tab-btn {
+            padding: 0.6rem 1.2rem; border-radius: 7px; border: none;
+            background: transparent; color: var(--muted); cursor: pointer;
+            font-weight: 700; font-size: 0.85rem; transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--bg); color: var(--accent);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .page-title h2 {
+            font-family: 'Syne', sans-serif; font-size: 1.85rem; line-height: 1.1;
+        }
+        .page-title p { color: var(--muted); margin-top: .35rem; font-size: .92rem; }
+        .topbar { margin-bottom: 1.2rem; }
+        .lead-actions { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+        .btn, .link-btn {
+            border: 1px solid var(--border); border-radius: 8px; padding: .62rem .85rem;
+            background: rgba(255,255,255,.045); color: var(--text); text-decoration: none;
+            font-weight: 700; font-size: .84rem; cursor: pointer; text-align: center;
+        }
+        .btn:hover, .link-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .danger { color: var(--danger); border-color: rgba(248,113,113,.28); background: rgba(248,113,113,.08); }
+        .danger:hover { color: var(--danger); border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.14); }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .lead-tools {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            margin: 1.1rem 0 .7rem; flex-wrap: wrap;
+        }
+        .lead-filters {
+            display: grid; grid-template-columns: minmax(220px, 1fr) 180px;
+            gap: .65rem; margin: .8rem 0 1rem;
+        }
+        input, select {
+            width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+            border-radius: 8px; padding: .68rem .75rem; font-family: inherit; outline: none;
+        }
+        input:focus, select:focus { border-color: rgba(74,222,128,.55); box-shadow: 0 0 0 3px rgba(74,222,128,.08); }
+        .selection-note { color: var(--muted); font-size: .85rem; }
+        
+        .table-wrapper {
+            background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+            overflow: auto; max-height: 76vh; box-shadow: 0 18px 50px rgba(0,0,0,.28);
+            -webkit-overflow-scrolling: touch; /* Smooth scroll on iOS */
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 980px; }
+        th {
+            position: sticky; top: 0; z-index: 5; background: var(--side); color: var(--muted);
+            text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+            padding: 1rem; border-bottom: 1px solid var(--border);
+        }
+        td { padding: .95rem 1rem; border-bottom: 1px solid var(--border); vertical-align: top; font-size: .9rem; }
+        tbody tr:hover { background: rgba(255,255,255,.025); }
+        tbody tr:last-child td { border-bottom: none; }
+        .business-name { font-weight: 800; }
+        .business-name a { color: inherit; text-decoration: none; }
+        .business-name a:hover { color: var(--accent); }
+        .website-link { color: var(--cyan); text-decoration: none; font-size: .8rem; display: inline-block; margin-top: .25rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .website-link:hover { text-decoration: underline; }
+        
+        .social-icons-list { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
+        .social-icon { 
+            width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; 
+            font-size: 0.8rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            text-decoration: none; transition: all 0.2s;
+        }
+        .social-icon:hover { border-color: var(--violet); transform: translateY(-2px); }
+
+        .export-btns { display: flex; gap: 0.5rem; }
+        .export-btn { 
+            padding: 0.5rem 0.8rem; border-radius: 6px; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04); color: var(--text); font-size: 0.75rem; 
+            font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+        }
+        .export-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .muted { color: var(--muted); }
+        .details { color: var(--muted); font-size: .78rem; line-height: 1.45; max-width: 290px; }
+        .source-badge { display: inline-flex; padding: .22rem .58rem; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+        .source-maps { color: var(--accent); background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.22); }
+        .source-search { color: var(--violet); background: rgba(167,139,250,.1); border: 1px solid rgba(167,139,250,.22); }
+        .row-check, #select-all { width: 16px; height: 16px; accent-color: var(--accent); }
+        .empty-state { text-align: center; padding: 2rem; color: var(--muted); }
+        
+        /* Mobile layout optimizations */
+        @media (max-width: 640px) {
+            body { padding: 1rem; }
+            .top-bar { flex-direction: column; align-items: stretch; margin-bottom: 1rem; }
+            .mobile-menu-btn { display: block; }
+            
+            /* Hidden by default on mobile, shown on click */
+            .top-actions { 
+                display: none; flex-direction: column; width: 100%; align-items: stretch; 
+                margin-top: 1rem; padding: 1rem; background: var(--panel); 
+                border: 1px solid var(--border); border-radius: 12px; gap: 0.6rem;
+            }
+            .top-actions.show { display: flex; }
+            .top-actions .user-pill { width: 100%; justify-content: center; margin-bottom: 0.5rem; }
+            
+            .lead-filters { grid-template-columns: 1fr; }
+            .lead-tools h2 { font-size: 1.2rem; }
+            
+            /* Prevent iOS Auto-Zoom on inputs */
+            input, select, textarea { font-size: 16px !important; }
+        }
+    </style>
+{% endblock %}
+{% block content %}
+<main class="leads-shell">
+    <header class="topbar">
+        <div class="page-title">
+            <h2>Leads</h2>
+            <p>View and manage scraped lead data.</p>
+        </div>
+    </header>
+    <section>
+        <div class="lead-tools">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('Google Maps')">📍 Map Leads</button>
+                <button class="tab-btn" onclick="switchTab('Google Search')">🔍 Search Leads</button>
+            </div>
+            <div class="lead-actions">
+                <div class="export-btns">
+                    <button class="export-btn" onclick="exportData('xlsx')">📄 Excel</button>
+                    <button class="export-btn" onclick="exportData('pdf')">📕 PDF</button>
+                </div>
+                {% if user_role == 'admin' %}
+                <button class="btn danger" type="button" onclick="deleteSelectedLeads()">Delete Selected</button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="lead-filters">
+            <input id="lead-search" type="search" placeholder="Search leads..." oninput="filterLeads()">
+            <p class="selection-note"><span id="selected-count">0</span> leads selected</p>
+        </div>
+
+        <div class="table-wrapper" id="main-table-wrapper">
+            <table id="leads-table">
+                <thead>
+                    <tr>
+                        {% if user_role == 'admin' %}
+                        <th><input id="select-all" type="checkbox" onchange="toggleAllLeads(this)"></th>
+                        {% endif %}
+                        <th>Business</th>
+                        <th>Contact</th>
+                        <th>Details</th>
+                        <th>Source</th>
+                        <th>Date Added</th>
+                        {% if user_role == 'admin' %}
+                        <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody id="leads-body">
+                    {% if leads %}
+                        {% for lead in leads %}
+                        <tr data-lead-id="{{ lead.id }}" data-source="{{ lead.source }}">
+                            {% if user_role == 'admin' %}
+                            <td><input class="row-check" type="checkbox" value="{{ lead.id }}" onchange="updateSelectedCount()"></td>
+                            {% endif %}
+                            <td>
+                                <div class="business-name">
+                                    {% if lead.website and lead.website != 'N/A' %}
+                                        <a href="{{ lead.website }}">{{ lead.business_name }}</a>
+                                    {% else %}
+                                        {{ lead.business_name }}
+                                    {% endif %}
+                                </div>
+                                {% if lead.website and lead.website != 'N/A' %}
+                                    <div class="website-link" title="{{ lead.website }}">{{ lead.website }}</div>
+                                {% else %}
+                                    <div class="muted" style="font-size:.8rem;margin-top:.25rem;">No website</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lead.phone and lead.phone != 'N/A' %}
+                                    <div>{{ lead.phone }}</div>
+                                {% endif %}
+                                {% if lead.email and lead.email != 'N/A' %}
+                                    <div class="muted" style="margin-top:.3rem; font-size: 0.8rem;">{{ lead.email }}</div>
+                                {% endif %}
+                                
+                                {% if lead.social_data %}
+                                    <div class="social-icons-list">
+                                        {% set social = lead.social_data|from_json if lead.social_data else {} %}
+                                        {% if social.facebook_url %}<a href="{{ social.facebook_url }}" class="social-icon" title="Facebook">📘</a>{% endif %}
+                                        {% if social.instagram_url %}<a href="{{ social.instagram_url }}" class="social-icon" title="Instagram">📸</a>{% endif %}
+                                        {% if social.linkedin_url %}<a href="{{ social.linkedin_url }}" class="social-icon" title="LinkedIn">💼</a>{% endif %}
+                                        {% if social.twitter_url or social.x_url %}<a href="{{ social.twitter_url or social.x_url }}" class="social-icon" title="Twitter/X">🐦</a>{% endif %}
+                                        {% if social.youtube_url %}<a href="{{ social.youtube_url }}" class="social-icon" title="YouTube">▶️</a>{% endif %}
+                                        {% if social.tiktok_url %}<a href="{{ social.tiktok_url }}" class="social-icon" title="TikTok">🎵</a>{% endif %}
+                                        {% if social.pinterest_url %}<a href="{{ social.pinterest_url }}" class="social-icon" title="Pinterest">📌</a>{% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lead.source == 'Google Maps' %}
+                                    <div class="details">{{ lead.address }}</div>
+                                    {% if lead.rating and lead.rating != 'N/A' %}
+                                    <div style="color:#fbbf24;font-size:.82rem;margin-top:.35rem;">Rating {{ lead.rating }}</div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="details"><strong>Tags:</strong> {{ lead.tags_matched }}</div>
+                                    <div class="details" style="margin-top:.35rem;">{{ lead.snippet[:80] if lead.snippet else '' }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="source-badge {% if lead.source == 'Google Maps' %}source-maps{% else %}source-search{% endif %}">
+                                    {{ lead.source }}
+                                </span>
+                            </td>
+                            <td class="muted" style="font-size:.82rem;">{{ lead.created_at.strftime('%Y-%m-%d') if lead.created_at else 'N/A' }}</td>
+                            {% if user_role == 'admin' %}
+                            <td><button class="btn danger" type="button" onclick="deleteLead({{ lead.id }}, this)">Delete</button></td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="{% if user_role == 'admin' %}7{% else %}5{% endif %}">
+                                <div class="empty-state">No scraped data found.</div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<!-- Export Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+    // ── TABS ─────────────────────────────────────
+    let activeSource = 'Google Maps';
+    function switchTab(source) {
+        activeSource = source;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.includes(source === 'Google Maps' ? 'Map' : 'Search'));
+        });
+        filterLeads();
+    }
+
+    // ── FILTERING ────────────────────────────────
+    function filterLeads() {
+        const q = (document.getElementById('lead-search')?.value || '').toLowerCase();
+        document.querySelectorAll('tr[data-lead-id]').forEach(row => {
+            const matchesText = !q || row.textContent.toLowerCase().includes(q);
+            const matchesSource = row.dataset.source === activeSource;
+            row.style.display = matchesText && matchesSource ? '' : 'none';
+        });
+        updateSelectedCount();
+    }
+
+    // Init with Map tab
+    document.addEventListener('DOMContentLoaded', () => {
+        switchTab('Google Maps');
+    });
+
+    // ── EXPORT ───────────────────────────────────
+    function exportData(format) {
+        const selectedIds = checkedLeadIds();
+        let rowsToExport = [];
+        
+        const allRows = Array.from(document.querySelectorAll('tr[data-lead-id]'));
+        const filteredRows = allRows.filter(row => row.style.display !== 'none');
+        
+        const rows = selectedIds.length > 0 
+            ? allRows.filter(row => selectedIds.includes(row.dataset.leadId))
+            : filteredRows;
+
+        if (rows.length === 0) {
+            alert('No data to export.');
+            return;
+        }
+
+        const data = rows.map(row => {
+            const business = row.querySelector('.business-name').textContent.trim();
+            const website = row.querySelector('.website-link')?.textContent.trim() || 'N/A';
+            const contactDivs = row.querySelectorAll('td:nth-child(3) > div:not(.social-icons-list)');
+            const phone = contactDivs[0]?.textContent.trim() || 'N/A';
+            const email = contactDivs[1]?.textContent.trim() || 'N/A';
+            const details = row.querySelector('.details').textContent.trim();
+            const source = row.dataset.source;
+            const date = row.querySelector('td:nth-child(6)').textContent.trim();
+            
+            return {
+                'Business': business,
+                'Website': website,
+                'Phone': phone,
+                'Email': email,
+                'Details': details,
+                'Source': source,
+                'Date Added': date
+            };
+        });
+
+        if (format === 'xlsx') {
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Leads");
+            XLSX.writeFile(workbook, `Leads_Export_${new Date().getTime()}.xlsx`);
+        } else if (format === 'pdf') {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const head = [['Business', 'Website', 'Phone', 'Email', 'Details', 'Source', 'Date']];
+            const body = data.map(d => [d.Business, d.Website, d.Phone, d.Email, d.Details, d.Source, d['Date Added']]);
+            
+            doc.autoTable({
+                head: head,
+                body: body,
+                theme: 'grid',
+                headStyles: { fillColor: [74, 222, 128] }
+            });
+            doc.save(`Leads_Export_${new Date().getTime()}.pdf`);
+        }
+    }
+</script>
+
+{% if user_role == 'admin' %}
+<script>
+    function checkedLeadIds() {
+        return Array.from(document.querySelectorAll('.row-check:checked')).map(cb => cb.value);
+    }
+    function updateSelectedCount() {
+        const count = checkedLeadIds().length;
+        document.getElementById('selected-count').textContent = count;
+        const all = document.getElementById('select-all');
+        const visibleChecks = Array.from(document.querySelectorAll('tr:not([style*="display: none"]) .row-check'));
+        if (all) {
+            all.checked = visibleChecks.length > 0 && visibleChecks.every(cb => cb.checked);
+            all.indeterminate = count > 0 && count < visibleChecks.length;
+        }
+    }
+    function toggleAllLeads(box) {
+        document.querySelectorAll('tr:not([style*="display: none"]) .row-check').forEach(cb => cb.checked = box.checked);
+        updateSelectedCount();
+    }
+    async function deleteLead(id, btn) {
+        if (!confirm('Delete this scraped data?')) return;
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/api/leads/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.status === 'ok') {
+                btn.closest('tr').remove();
+                updateSelectedCount();
+            } else {
+                alert(data.message || 'Could not delete this data.');
+                btn.disabled = false;
+            }
+        } catch (err) {
+            alert('Server error while deleting data.');
+            btn.disabled = false;
+        }
+    }
+    async function deleteSelectedLeads() {
+        const ids = checkedLeadIds();
+        if (!ids.length) {
+            alert('Select at least one row first.');
+            return;
+        }
+        if (!confirm(`Delete ${ids.length} selected item(s)?`)) return;
+        try {
+            const res = await fetch('/api/leads/bulk-delete', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids })
+            });
+            const data = await res.json();
+            if (data.status === 'ok') {
+                ids.forEach(id => document.querySelector(`tr[data-lead-id="${id}"]`)?.remove());
+                updateSelectedCount();
+            } else {
+                alert(data.message || 'Could not delete selected data.');
+            }
+        } catch (err) {
+            alert('Server error while deleting selected data.');
+        }
+    }
+</script>
+{% else %}
+<script>
+    function checkedLeadIds() { return []; }
+    function updateSelectedCount() {
+        // No checkboxes for standard users, but count filtered results
+        const filtered = document.querySelectorAll('tr[data-lead-id]:not([style*="display: none"])').length;
+        document.getElementById('selected-count').textContent = filtered;
+    }
+</script>
+{% endif %}
+{% endblock %}

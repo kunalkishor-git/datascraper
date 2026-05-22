@@ -1,0 +1,16 @@
+.sixth/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+.env
+.vscode/
+*.sql
+api.txt
+map api.txt
+test_*.py
+*.log
+.DS_Store

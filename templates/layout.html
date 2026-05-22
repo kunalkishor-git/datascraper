@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}DATA Scraper{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:#0d0f14; --side:#10141c; --panel:#151922; --panel2:#0f131a; --border:#252c38;
+            --accent:#4ade80; --cyan:#22d3ee; --violet:#a78bfa; --text:#e8eaf0;
+            --muted:#8b95a7; --faint:#586174; --danger:#f87171;
+            --radius:12px;
+        }
+        [data-theme="light"] {
+            --bg:#f8fafc; --side:#ffffff; --panel:#ffffff; --panel2:#f1f5f9; --border:#cbd5e1;
+            --accent:#059669; --cyan:#0891b2; --violet:#7c3aed; --text:#0f172a;
+            --muted:#475569; --faint:#94a3b8; --danger:#dc2626;
+        }
+        body {
+            background:var(--bg); color:var(--text);
+            font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden;
+            transition:background .2s, color .2s;
+        }
+        body::before {
+            content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+            background-image:linear-gradient(rgba(74,222,128,.035) 1px,transparent 1px),
+                             linear-gradient(90deg,rgba(74,222,128,.035) 1px,transparent 1px);
+            background-size:40px 40px;
+        }
+        [data-theme="light"] body::before { opacity:.1; }
+        .layout { display:grid; grid-template-columns:260px 1fr; min-height:100vh; }
+        .sidebar {
+            background:var(--side); border-right:1px solid var(--border);
+            padding:1.1rem; position:sticky; top:0; height:100vh;
+            display:flex; flex-direction:column; gap:.85rem; z-index:100;
+        }
+        [data-theme="dark"] .sidebar { background:linear-gradient(180deg,#111721,#0c1017); }
+        .brand { border-bottom:1px solid var(--border); padding-bottom:.9rem; position:relative; }
+        .brand h1 {
+            font-family:'Syne',sans-serif; font-size:1.35rem; line-height:1.2;
+            background:linear-gradient(135deg,var(--text),var(--accent));
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+        }
+        [data-theme="dark"] .brand h1 { background:linear-gradient(135deg,#fff,var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .profile {
+            display:flex; align-items:center; gap:.65rem;
+            border:1px solid var(--border); background:rgba(255,255,255,.035);
+            border-radius:10px; padding:.7rem;
+        }
+        [data-theme="light"] .profile { background:rgba(0,0,0,.025); }
+        .avatar {
+            width:34px; height:34px; border-radius:50%;
+            background:linear-gradient(135deg,var(--accent),var(--cyan));
+            display:grid; place-items:center; color:#fff; font-weight:800; flex-shrink:0;
+        }
+        .profile strong { display:block; font-size:.88rem; }
+        .profile span { color:var(--muted); font-size:.74rem; text-transform:capitalize; }
+        .menu {
+            display:grid; gap:.3rem; flex:1; overflow-y:auto; min-height:0; padding-right:.15rem;
+            align-content:start; grid-auto-rows:max-content;
+        }
+        .menu-label { color:var(--faint); text-transform:uppercase; letter-spacing:.08em; font-size:.66rem; font-weight:800; margin:.2rem 0; }
+        .nav-item {
+            width:100%; border:1px solid transparent; border-radius:8px; background:transparent;
+            color:var(--muted); text-align:left; padding:.68rem .75rem; font:inherit;
+            font-weight:700; cursor:pointer; text-decoration:none; display:block; font-size:.88rem;
+        }
+        .nav-item:hover { color:var(--text); background:rgba(0,0,0,.04); border-color:var(--border); }
+        [data-theme="dark"] .nav-item:hover { background:rgba(255,255,255,.04); }
+        .nav-item.active { color:#fff; background:var(--accent); border-color:transparent; }
+        [data-theme="light"] .nav-item.active { color:#fff; }
+        .nav-item.danger { color:var(--danger); margin-top:auto; }
+        .nav-item.danger:hover { border-color:rgba(220,38,38,.35); background:rgba(220,38,38,.08); color:var(--danger); }
+        .nav-item.danger.active { background:var(--danger); color:#fff; border-color:transparent; }
+        .sidebar-bottom { display:grid; gap:.3rem; padding-top:.5rem; border-top:1px solid var(--border); }
+        .main-wrap { display:flex; flex-direction:column; min-width:0; }
+        .top-header {
+            display:flex; justify-content:space-between; align-items:center;
+            padding:1rem 1.5rem .25rem; gap:.75rem; position:sticky; top:0; z-index:50;
+            background:linear-gradient(180deg,var(--bg) 70%,transparent);
+        }
+        .top-header .sidebar-toggle { margin-bottom:0; }
+        .theme-btn {
+            border:1px solid var(--border); border-radius:8px; padding:.55rem .9rem;
+            background:var(--panel); color:var(--text); font:inherit; font-weight:700;
+            font-size:.84rem; cursor:pointer; display:inline-flex; align-items:center; gap:.45rem;
+        }
+        .theme-btn:hover { border-color:var(--accent); color:var(--accent); }
+        .content-area { padding:0 1.5rem 2rem; flex:1; width:100%; }
+        .sidebar-toggle {
+            display:none; background:var(--panel2); border:1px solid var(--border);
+            color:var(--text); padding:.5rem .8rem; border-radius:8px; cursor:pointer;
+            font:inherit; font-weight:700; margin-bottom:.75rem;
+        }
+        .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:90; }
+        .close-sidebar-btn {
+            display:none; position:absolute; top:.6rem; right:.6rem;
+            background:transparent; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer;
+        }
+        @media (max-width:1080px) {
+            .layout { display:block; }
+            .sidebar-toggle { display:inline-block; }
+            .sidebar {
+                position:fixed; left:0; width:270px; transform:translateX(-100%);
+                transition:transform .3s ease; box-shadow:4px 0 24px rgba(0,0,0,.2);
+            }
+            .sidebar.open { transform:translateX(0); }
+            .sidebar-overlay.show { display:block; }
+            .close-sidebar-btn { display:block; }
+        }
+        {% block extra_css %}{% endblock %}
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+    <div class="sidebar-overlay" onclick="toggleAppSidebar()"></div>
+    <aside class="sidebar" id="app-sidebar">
+        <div class="brand">
+            <h1>DATA Scraper</h1>
+            <button type="button" class="close-sidebar-btn" onclick="toggleAppSidebar()" aria-label="Close menu">✕</button>
+        </div>
+        <div class="profile">
+            <div class="avatar">{{ user_name[0].upper() if user_name else '?' }}</div>
+            <div>
+                <strong>{{ user_name }}</strong>
+                <span style="text-transform: capitalize;">{{ user_role }}</span>
+            </div>
+        </div>
+        <nav class="menu" aria-label="Main menu">
+            <div class="menu-label">Menu</div>
+            {% if perms.scraper or user_role in ('admin', 'manager') %}
+            <a href="/" class="nav-item {% if active_page == 'scraper' %}active{% endif %}">Scraper</a>
+            {% endif %}
+            
+            {% if perms.leads or user_role in ('admin', 'manager') %}
+            <a href="/dashboard" class="nav-item {% if active_page == 'leads' %}active{% endif %}">Leads</a>
+            {% endif %}
+
+            {% if user_role in ('admin', 'manager') %}
+                <div class="menu-label" style="margin-top:1rem;">Administration</div>
+                <a href="/admin#dashboard" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="dashboard">Dashboard</a>
+                
+                {% if perms.users or user_role in ('admin', 'manager') %}
+                <a href="/admin#users" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="users">Users & Permissions</a>
+                {% endif %}
+
+                {% if perms.templates or user_role in ('admin', 'manager') %}
+                <a href="/admin#templates" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="templates">Email Templates</a>
+                {% endif %}
+
+                {% if perms.campaigns or user_role in ('admin', 'manager') %}
+                <a href="/admin#campaigns" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="campaigns">Campaigns</a>
+                {% endif %}
+
+                {% if perms.company or user_role in ('admin', 'manager') %}
+                <a href="/admin#company" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="company">Company Info</a>
+                {% endif %}
+
+                {% if perms.email or user_role in ('admin', 'manager') %}
+                <a href="/admin#email" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="email">Email Outreach</a>
+                {% endif %}
+
+                {% if user_role == 'admin' %}
+                <a href="/admin#api" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="api">API Settings</a>
+                {% endif %}
+            {% endif %}
+        </nav>
+        <div class="sidebar-bottom">
+            <a href="/logout" class="nav-item danger">Logout</a>
+        </div>
+    </aside>
+    <div class="main-wrap">
+        <header class="top-header">
+            <button type="button" class="sidebar-toggle" onclick="toggleAppSidebar()">☰ Menu</button>
+            <button type="button" class="theme-btn" onclick="toggleTheme()" title="Toggle dark/light mode">
+                <span id="theme-btn-icon">🌓</span> Theme
+            </button>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-messages" style="padding: 0 1.5rem;">
+              {% for category, message in messages %}
+                <div class="pill {{ 'on' if category == 'success' else 'off' }}" style="width: 100%; margin-bottom: 0.5rem; justify-content: center; padding: 0.75rem;">
+                  {{ message }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <main class="content-area">
+            {% block content %}{% endblock %}
+        </main>
+
+    </div>
+</div>
+<script>
+    function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        html.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        const icon = document.getElementById('theme-btn-icon');
+        if (icon) icon.textContent = next === 'light' ? '🌙' : '☀️';
+    }
+    (function() {
+        const saved = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        const icon = document.getElementById('theme-btn-icon');
+        if (icon) icon.textContent = saved === 'light' ? '🌙' : '☀️';
+    })();
+    function toggleAppSidebar() {
+        document.getElementById('app-sidebar').classList.toggle('open');
+        document.querySelector('.sidebar-overlay').classList.toggle('show');
+    }
+
+    // Admin sidebar: sync active state from URL hash & intercept clicks
+    (function() {
+        const adminNavItems = document.querySelectorAll('.admin-nav-item');
+        if (!adminNavItems.length) return;
+
+        function syncAdminActive() {
+            const hash = location.hash.replace('#', '') || 'dashboard';
+            adminNavItems.forEach(el => {
+                el.classList.toggle('active', el.dataset.target === hash);
+            });
+        }
+
+        // Intercept clicks: if already on /admin, just update hash (no reload)
+        adminNavItems.forEach(el => {
+            el.addEventListener('click', function(e) {
+                if (location.pathname === '/admin') {
+                    e.preventDefault();
+                    const target = this.dataset.target;
+                    location.hash = target;
+                    // showPanel is defined in admin.html and handles the rest
+                    if (typeof showPanel === 'function') {
+                        showPanel(target, this);
+                    }
+                    syncAdminActive();
+                    if (window.innerWidth <= 1080) toggleAppSidebar();
+                }
+                // Otherwise let the href navigate normally to /admin#section
+            });
+        });
+
+        syncAdminActive();
+        window.addEventListener('hashchange', syncAdminActive);
+    })();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

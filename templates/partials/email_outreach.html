@@ -1,0 +1,70 @@
+<div id="outreach-container">
+    <div id="step-1" class="email-step card">
+        <div class="card-head">
+            <div>
+                <h3>Email Outreach: Step 1</h3>
+                <p id="sel-counter" class="muted">0 businesses selected</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-scroll" style="max-height:50vh;margin-bottom:1rem;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="outreach-select-all" onchange="toggleOutreachSelectAll(this)"></th>
+                            <th>Business</th>
+                            <th>Available Emails</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outreach-list"></tbody>
+                </table>
+            </div>
+            <button id="to-step-2" class="btn primary full-width" type="button" onclick="moveStep(2)" disabled>Next: Select Template</button>
+        </div>
+    </div>
+    
+    <div id="step-2" class="email-step card" style="display:none;">
+        <div class="card-head">
+            <div>
+                <h3>Step 2: Template & Campaign</h3>
+                <p class="muted">Choose how you want to personalize your outreach.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="form-stack">
+                <label class="small" for="template-select">Email Template</label>
+                <select id="template-select">
+                    {% for template in email_templates %}
+                    <option value="{{ template.id }}">{{ template.name }}{% if template.mail_type %} — {{ template.mail_type }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+                <label class="small" for="campaign-select">Offer / Campaign</label>
+                <select id="campaign-select">
+                    <option value="none">No offer</option>
+                    {% for campaign in campaigns %}
+                    <option value="{{ campaign.id }}">{{ campaign.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="btn-row" style="margin-top:1.5rem;">
+                <button class="btn" type="button" onclick="moveStep(1)">Back</button>
+                <button id="gen-btn" class="btn primary" type="button" onclick="generatePreviews()">Generate Previews & Review</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="step-3" class="email-step" style="display:none;">
+        <div class="card-head" style="padding-left:0;">
+            <div>
+                <h3>Step 3: Review & Edit</h3>
+                <p class="muted">Confirm or customize each email before sending.</p>
+            </div>
+        </div>
+        <div id="preview-cards" class="preview-grid"></div>
+        <div class="btn-row">
+            <button class="btn" type="button" onclick="moveStep(2)">Back</button>
+            <button class="btn primary" type="button" onclick="sendFinalOutreach()">Send All Approved Emails</button>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="email-leads-data">{{ email_leads_json|safe }}</script>
