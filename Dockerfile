@@ -31,4 +31,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . /app/
 
 # Run the application using the PORT environment variable provided by Render
-CMD gunicorn --bind 0.0.0.0:$PORT app:app
+# Increased timeout to 600s for long-running scrapes and limited to 1 worker to save RAM
+CMD gunicorn --bind 0.0.0.0:$PORT --timeout 600 --workers 1 app:app

@@ -784,6 +784,8 @@ def build_driver():
     opts.add_argument("--headless") # uc handles headless better
     opts.add_argument("--no-sandbox")
     opts.add_argument("--disable-dev-shm-usage")
+    opts.add_argument("--disable-gpu")
+    opts.add_argument("--disable-extensions")
     opts.add_argument("--window-size=1920,1080")
     
     # Try to detect version to avoid mismatch
