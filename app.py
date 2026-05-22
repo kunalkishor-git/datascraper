@@ -591,6 +591,7 @@ def refresh_session_user():
         "email": bool(user.get("perm_email", False)),
         "users": bool(user.get("perm_users", False))
     }
+    session.modified = True
     return user
 
 
@@ -1340,7 +1341,15 @@ def index():
     if user.get("role") != "admin" and not user.get("perm_scraper"):
         # Redirect to first available tab
         if user.get("perm_leads"): return redirect(url_for("dashboard"))
-        if user.get("perm_users") or user.get("role") == "manager": return redirect(url_for("admin_panel"))
+        
+        # Admin tabs logic
+        if user.get("role") == "manager":
+            if user.get("perm_users"): return redirect(url_for("admin_panel", _anchor="dashboard"))
+            if user.get("perm_templates"): return redirect(url_for("admin_panel", _anchor="templates"))
+            if user.get("perm_campaigns"): return redirect(url_for("admin_panel", _anchor="campaigns"))
+            if user.get("perm_company"): return redirect(url_for("admin_panel", _anchor="company"))
+            if user.get("perm_email"): return redirect(url_for("admin_panel", _anchor="email"))
+        
         return "Access denied. Please contact admin."
 
     maps_api_key = get_setting("google_maps_api_key", "")
@@ -1379,7 +1388,7 @@ def dashboard():
 
 
 @app.route("/admin")
-@manager_required
+@login_required
 def admin_panel():
     user = refresh_session_user()
     if not user or not user.get("is_active", 1):
@@ -1387,10 +1396,31 @@ def admin_panel():
         return redirect(url_for("auth.login"))
         
     role = user.get("role")
-    if role == "contributor":
+    perms = session.get("perms", {})
+    
+    # Check if user has ANY reason to be here
+    has_any_admin_perm = any([
+        perms.get("templates"), 
+        perms.get("campaigns"), 
+        perms.get("company"), 
+        perms.get("email"), 
+        perms.get("users")
+    ])
+
+    if role not in ("admin", "manager") and not has_any_admin_perm:
         return redirect(url_for("index"))
 
-    users = fetch_users() if role in ("admin", "manager") else []
+    # Determine default section if dashboard is disabled for user
+    admin_section = "dashboard"
+    if role != "admin" and not perms.get("users"):
+        if perms.get("templates"): admin_section = "templates"
+        elif perms.get("campaigns"): admin_section = "campaigns"
+        elif perms.get("company"): admin_section = "company"
+        elif perms.get("email"): admin_section = "email"
+        else:
+            return redirect(url_for("index"))
+
+    users = fetch_users() if role in ("admin", "manager") or perms.get("users") else []
     leads = fetch_all_leads(user)
     admin_count = sum(1 for u in users if u.get("role") == "admin")
     standard_count = sum(1 for u in users if u.get("role") != "admin")
@@ -1411,7 +1441,7 @@ def admin_panel():
         user_name=session.get("user_name"),
         user_role=session.get("user_role"),
         active_page="admin",
-        admin_section="dashboard",
+        admin_section=admin_section,
         google_maps_api_key=get_setting("google_maps_api_key", "") if role == "admin" else "",
         maps_search_mode=get_setting("maps_search_mode", "browser") if role == "admin" else "browser",
         serp_api_key=get_setting("serp_api_key", "") if role == "admin" else "",

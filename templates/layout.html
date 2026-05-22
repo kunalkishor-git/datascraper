@@ -131,41 +131,40 @@
         </div>
         <nav class="menu" aria-label="Main menu">
             <div class="menu-label">Menu</div>
-            {% if perms.scraper or user_role in ('admin', 'manager') %}
+            {% if perms.scraper or user_role == 'admin' %}
             <a href="/" class="nav-item {% if active_page == 'scraper' %}active{% endif %}">Scraper</a>
             {% endif %}
             
-            {% if perms.leads or user_role in ('admin', 'manager') %}
+            {% if perms.leads or user_role == 'admin' %}
             <a href="/dashboard" class="nav-item {% if active_page == 'leads' %}active{% endif %}">Leads</a>
             {% endif %}
 
-            {% if user_role in ('admin', 'manager') %}
-                <div class="menu-label" style="margin-top:1rem;">Administration</div>
-                <a href="/admin#dashboard" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="dashboard">Dashboard</a>
-                
-                {% if perms.users or user_role in ('admin', 'manager') %}
-                <a href="/admin#users" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="users">Users & Permissions</a>
-                {% endif %}
+            {% if perms.users or user_role == 'admin' %}
+            <a href="/admin#dashboard" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="dashboard">Dashboard</a>
+            {% endif %}
+            
+            {% if perms.users or user_role == 'admin' %}
+            <a href="/admin#users" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="users">Users & Permissions</a>
+            {% endif %}
 
-                {% if perms.templates or user_role in ('admin', 'manager') %}
-                <a href="/admin#templates" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="templates">Email Templates</a>
-                {% endif %}
+            {% if perms.templates or user_role == 'admin' %}
+            <a href="/admin#templates" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="templates">Email Templates</a>
+            {% endif %}
 
-                {% if perms.campaigns or user_role in ('admin', 'manager') %}
-                <a href="/admin#campaigns" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="campaigns">Campaigns</a>
-                {% endif %}
+            {% if perms.campaigns or user_role == 'admin' %}
+            <a href="/admin#campaigns" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="campaigns">Campaigns</a>
+            {% endif %}
 
-                {% if perms.company or user_role in ('admin', 'manager') %}
-                <a href="/admin#company" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="company">Company Info</a>
-                {% endif %}
+            {% if perms.company or user_role == 'admin' %}
+            <a href="/admin#company" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="company">Company Info</a>
+            {% endif %}
 
-                {% if perms.email or user_role in ('admin', 'manager') %}
-                <a href="/admin#email" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="email">Email Outreach</a>
-                {% endif %}
+            {% if perms.email or user_role == 'admin' %}
+            <a href="/admin#email" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="email">Email Outreach</a>
+            {% endif %}
 
-                {% if user_role == 'admin' %}
-                <a href="/admin#api" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="api">API Settings</a>
-                {% endif %}
+            {% if user_role == 'admin' %}
+            <a href="/admin#api" class="nav-item {% if active_page == 'admin' %}admin-nav-item{% endif %}" data-target="api">API Settings</a>
             {% endif %}
         </nav>
         <div class="sidebar-bottom">
