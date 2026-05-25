@@ -171,6 +171,8 @@ def get_company_details():
         {
             "company_name": "",
             "sender_name": "",
+            "company_email": "",
+            "company_phone": "",
             "company_description": "",
             "company_services": "",
             "company_location": "",
@@ -214,6 +216,8 @@ def render_outreach_email(template, campaign, lead, company):
         "lead_snippet": lead.get("snippet") or lead.get("address") or "",
         "company_name": company.get("company_name") or "our company",
         "sender_name": company.get("sender_name") or company.get("company_name") or "Team",
+        "company_email": company.get("company_email") or "",
+        "company_phone": company.get("company_phone") or "",
         "company_description": company.get("company_description") or "",
         "company_services": company.get("company_services") or "business services",
         "company_location": company.get("company_location") or "",
@@ -281,6 +285,8 @@ def generate_ai_email_template(mail_type, goal, company):
             "{business_name}",
             "{company_name}",
             "{sender_name}",
+            "{company_email}",
+            "{company_phone}",
             "{company_services}",
             "{company_description}",
             "{offer_block}",
@@ -289,32 +295,38 @@ def generate_ai_email_template(mail_type, goal, company):
     }
 
     try:
+        payload = {
+            "model": AI_TEMPLATE_MODEL,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "Create one reusable B2B outreach email template. "
+                        "Return only JSON with keys: name, mail_type, subject, body. "
+                        "The subject or body must include {business_name} exactly. "
+                        "Use only the supplied placeholder codes."
+                    ),
+                },
+                {"role": "user", "content": json.dumps(prompt)},
+            ],
+            "temperature": 0.7,
+        }
+        print(f"[AI] Request Payload: {json.dumps(payload, indent=2)}")
+        
         response = requests.post(
             f"{AI_API_BASE_URL}/chat/completions",
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
-            json={
-                "model": AI_TEMPLATE_MODEL,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "Create one reusable B2B outreach email template. "
-                            "Return only JSON with keys: name, mail_type, subject, body. "
-                            "The subject or body must include {business_name} exactly. "
-                            "Use only the supplied placeholder codes."
-                        ),
-                    },
-                    {"role": "user", "content": json.dumps(prompt)},
-                ],
-                "temperature": 0.7,
-            },
-            timeout=30,
+            json=payload,
+            timeout=60,
         )
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"].strip()
+        resp_json = response.json()
+        print(f"[AI] Response Body: {json.dumps(resp_json, indent=2)}")
+        
+        content = resp_json["choices"][0]["message"]["content"].strip()
         if content.startswith("```"):
             content = re.sub(r"^```(?:json)?|```$", "", content, flags=re.MULTILINE).strip()
         data = json.loads(content)
@@ -1737,6 +1749,8 @@ def admin_company():
     details = {
         "company_name": request.form.get("company_name", "").strip(),
         "sender_name": request.form.get("sender_name", "").strip(),
+        "company_email": request.form.get("company_email", "").strip(),
+        "company_phone": request.form.get("company_phone", "").strip(),
         "company_description": request.form.get("company_description", "").strip(),
         "company_services": request.form.get("company_services", "").strip(),
         "company_location": request.form.get("company_location", "").strip(),
@@ -1784,6 +1798,21 @@ def admin_delete_template(template_id):
     return redirect(url_for("admin_panel", _anchor="templates"))
 
 
+@app.route("/admin/templates/<template_id>/edit", methods=["POST"])
+@admin_required
+def admin_edit_template(template_id):
+    templates = get_email_templates()
+    for t in templates:
+        if t.get("id") == template_id:
+            t["name"] = request.form.get("name", "Untitled Template").strip() or "Untitled Template"
+            t["mail_type"] = request.form.get("mail_type", "General").strip() or "General"
+            t["subject"] = request.form.get("subject", "").strip()
+            t["body"] = request.form.get("body", "").strip()
+            break
+    set_json_setting("email_templates", templates)
+    return redirect(url_for("admin_panel", _anchor="templates"))
+
+
 @app.route("/admin/campaigns", methods=["POST"])
 @admin_required
 def admin_create_campaign():
@@ -1802,6 +1831,20 @@ def admin_create_campaign():
 @admin_required
 def admin_delete_campaign(campaign_id):
     campaigns = [c for c in get_campaigns() if c.get("id") != campaign_id]
+    set_json_setting("email_campaigns", campaigns)
+    return redirect(url_for("admin_panel", _anchor="campaigns"))
+
+
+@app.route("/admin/campaigns/<campaign_id>/edit", methods=["POST"])
+@admin_required
+def admin_edit_campaign(campaign_id):
+    campaigns = get_campaigns()
+    for c in campaigns:
+        if c.get("id") == campaign_id:
+            c["title"] = request.form.get("title", "").strip()
+            c["details"] = request.form.get("details", "").strip()
+            c["cta"] = request.form.get("cta", "").strip()
+            break
     set_json_setting("email_campaigns", campaigns)
     return redirect(url_for("admin_panel", _anchor="campaigns"))
 

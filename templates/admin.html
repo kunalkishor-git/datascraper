@@ -321,9 +321,9 @@
                     <textarea name="goal" placeholder="What should this mail do? Example: introduce our services to local hospitals and mention current offers. AI will include {business_name} automatically."></textarea>
                     <button class="btn primary" type="submit">Generate AI Template</button>
                 </form>
-                <form class="form-grid" method="POST" action="/admin/templates" style="display:grid; gap:.75rem; margin-bottom:1rem;">
-                    <input name="name" placeholder="Template name" required>
-                    <select name="mail_type">
+                <form id="template-form" class="form-grid" method="POST" action="/admin/templates" style="display:grid; gap:.75rem; margin-bottom:1rem;">
+                    <input id="template-name" name="name" placeholder="Template name" required>
+                    <select id="template-mail-type" name="mail_type">
                         <option value="General">General</option>
                         <option value="Introduction">Introduction</option>
                         <option value="Promotion">Promotion</option>
@@ -331,9 +331,12 @@
                         <option value="Partnership">Partnership</option>
                         <option value="Reactivation">Reactivation</option>
                     </select>
-                    <input name="subject" placeholder="Subject, e.g. Quick question for {business_name}" required>
-                    <textarea name="body" placeholder="Body. Available codes: {business_name}, {lead_website}, {lead_snippet}, {company_name}, {sender_name}, {company_services}, {company_description}, {offer_block}, {company_website}" required></textarea>
-                    <button class="btn primary" type="submit">Save Template</button>
+                    <input id="template-subject" name="subject" placeholder="Subject, e.g. Quick question for {business_name}" required>
+                    <textarea id="template-body" name="body" placeholder="Body. Available codes: {business_name}, {lead_website}, {lead_snippet}, {company_name}, {sender_name}, {company_email}, {company_phone}, {company_services}, {company_description}, {offer_block}, {company_website}" required></textarea>
+                    <div style="display:flex; gap:.5rem;">
+                        <button id="template-submit" class="btn primary" type="submit">Save Template</button>
+                        <button id="template-cancel" class="btn" type="button" style="display:none;" onclick="resetTemplateForm()">Cancel Edit</button>
+                    </div>
                 </form>
                 <div class="table-scroll">
                     <table>
@@ -345,7 +348,13 @@
                                 <td data-label="Type">{{ template.mail_type }}</td>
                                 <td data-label="Subject" class="muted">{{ template.subject }}</td>
                                 <td class="actions-cell">
-                                    <form method="POST" action="/admin/templates/{{ template.id }}/delete"><button class="btn danger" type="submit">Delete</button></form>
+                                    <button class="btn" type="button" onclick="editTemplate(this)" 
+                                        data-id="{{ template.id }}" 
+                                        data-name="{{ template.name }}" 
+                                        data-type="{{ template.mail_type }}" 
+                                        data-subject="{{ template.subject }}" 
+                                        data-body="{{ template.body }}">Edit</button>
+                                    <form method="POST" action="/admin/templates/{{ template.id }}/delete" style="display:inline;"><button class="btn danger" type="submit">Delete</button></form>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -362,11 +371,14 @@
         <div class="card">
             <div class="card-head"><div><h3>Campaign Offers</h3><p>Promotions saved here can be selected during email outreach, or users can choose no offer.</p></div></div>
             <div class="card-body">
-                <form class="form-grid" method="POST" action="/admin/campaigns" style="display:grid; gap:.75rem; margin-bottom:1rem;">
-                    <input name="title" placeholder="Offer title" required>
-                    <textarea name="details" placeholder="Promotion details"></textarea>
-                    <input name="cta" placeholder="Call to action">
-                    <button class="btn primary" type="submit">Save Campaign</button>
+                <form id="campaign-form" class="form-grid" method="POST" action="/admin/campaigns" style="display:grid; gap:.75rem; margin-bottom:1rem;">
+                    <input id="campaign-title" name="title" placeholder="Offer title" required>
+                    <textarea id="campaign-details" name="details" placeholder="Promotion details"></textarea>
+                    <input id="campaign-cta" name="cta" placeholder="Call to action">
+                    <div style="display:flex; gap:.5rem;">
+                        <button id="campaign-submit" class="btn primary" type="submit">Save Campaign</button>
+                        <button id="campaign-cancel" class="btn" type="button" style="display:none;" onclick="resetCampaignForm()">Cancel Edit</button>
+                    </div>
                 </form>
                 <div class="table-scroll">
                     <table>
@@ -378,7 +390,12 @@
                                 <td data-label="Details" class="muted">{{ campaign.details }}</td>
                                 <td data-label="CTA">{{ campaign.cta }}</td>
                                 <td class="actions-cell">
-                                    <form method="POST" action="/admin/campaigns/{{ campaign.id }}/delete"><button class="btn danger" type="submit">Delete</button></form>
+                                    <button class="btn" type="button" onclick="editCampaign(this)"
+                                        data-id="{{ campaign.id }}"
+                                        data-title="{{ campaign.title }}"
+                                        data-details="{{ campaign.details }}"
+                                        data-cta="{{ campaign.cta }}">Edit</button>
+                                    <form method="POST" action="/admin/campaigns/{{ campaign.id }}/delete" style="display:inline;"><button class="btn danger" type="submit">Delete</button></form>
                                 </td>
                             </tr>
                         {% else %}
@@ -398,12 +415,14 @@
             <div class="card-head"><div><h3>Company Details</h3><p>These details are used when AI generates templates and when templates are rendered.</p></div></div>
             <div class="card-body">
                 <form class="form-grid" method="POST" action="/admin/company" style="display:grid; gap:.75rem;">
-                    <input name="company_name" value="{{ company_details.company_name }}" placeholder="Company name">
-                    <input name="sender_name" value="{{ company_details.sender_name }}" placeholder="Sender name">
-                    <input name="company_services" value="{{ company_details.company_services }}" placeholder="Main services">
-                    <input name="company_location" value="{{ company_details.company_location }}" placeholder="Location">
-                    <input name="company_website" value="{{ company_details.company_website }}" placeholder="Website">
-                    <textarea name="company_description" placeholder="What your company does">{{ company_details.company_description }}</textarea>
+                    <div class="input-group"><label class="small">Company Name</label><input name="company_name" value="{{ company_details.company_name }}" placeholder="Company name"></div>
+                    <div class="input-group"><label class="small">Sender Name</label><input name="sender_name" value="{{ company_details.sender_name }}" placeholder="Sender name"></div>
+                    <div class="input-group"><label class="small">Contact Email</label><input name="company_email" value="{{ company_details.company_email }}" placeholder="Contact email"></div>
+                    <div class="input-group"><label class="small">Phone Number</label><input name="company_phone" value="{{ company_details.company_phone }}" placeholder="Phone number"></div>
+                    <div class="input-group"><label class="small">Website</label><input name="company_website" value="{{ company_details.company_website }}" placeholder="Website"></div>
+                    <div class="input-group"><label class="small">Location</label><input name="company_location" value="{{ company_details.company_location }}" placeholder="Location"></div>
+                    <div class="input-group"><label class="small">Description</label><textarea name="company_description" placeholder="What your company does">{{ company_details.company_description }}</textarea></div>
+                    <div class="input-group"><label class="small">Services (Comma separated)</label><input name="company_services" value="{{ company_details.company_services }}" placeholder="Main services"></div>
                     <button class="btn primary" type="submit">Save Company Details</button>
                 </form>
             </div>
@@ -607,6 +626,45 @@
     }
     window.addEventListener('hashchange', syncPanelFromHash);
     syncPanelFromHash();
+
+    function editTemplate(btn) {
+        const form = document.getElementById('template-form');
+        form.action = `/admin/templates/${btn.dataset.id}/edit`;
+        document.getElementById('template-name').value = btn.dataset.name;
+        document.getElementById('template-mail-type').value = btn.dataset.type;
+        document.getElementById('template-subject').value = btn.dataset.subject;
+        document.getElementById('template-body').value = btn.dataset.body;
+        document.getElementById('template-submit').textContent = 'Update Template';
+        document.getElementById('template-cancel').style.display = 'inline-block';
+        document.getElementById('panel-templates').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetTemplateForm() {
+        const form = document.getElementById('template-form');
+        form.action = '/admin/templates';
+        form.reset();
+        document.getElementById('template-submit').textContent = 'Save Template';
+        document.getElementById('template-cancel').style.display = 'none';
+    }
+
+    function editCampaign(btn) {
+        const form = document.getElementById('campaign-form');
+        form.action = `/admin/campaigns/${btn.dataset.id}/edit`;
+        document.getElementById('campaign-title').value = btn.dataset.title;
+        document.getElementById('campaign-details').value = btn.dataset.details;
+        document.getElementById('campaign-cta').value = btn.dataset.cta;
+        document.getElementById('campaign-submit').textContent = 'Update Campaign';
+        document.getElementById('campaign-cancel').style.display = 'inline-block';
+        document.getElementById('panel-campaigns').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetCampaignForm() {
+        const form = document.getElementById('campaign-form');
+        form.action = '/admin/campaigns';
+        form.reset();
+        document.getElementById('campaign-submit').textContent = 'Save Campaign';
+        document.getElementById('campaign-cancel').style.display = 'none';
+    }
 </script>
 <script src="{{ url_for('static', filename='email_outreach.js') }}"></script>
 {% endblock %}
